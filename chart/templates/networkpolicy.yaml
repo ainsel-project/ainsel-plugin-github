@@ -1,0 +1,86 @@
+{{- if .Values.networkPolicy.enabled }}
+# A plugin has two platform clients, both in AInsel's namespace: the hub, through
+# which every browser and agent request reaches it, and the event-source-gateway
+# operator, which reads the plugin's manifest. Default-deny the rest so a pod in
+# another namespace cannot talk to the plugin directly and bypass the hub's auth
+# and group filter. Each entry of networkPolicy.allowFrom renders as its own
+# podSelector peer: peers are OR'd, so merging the two into one peer would AND
+# their labels and admit neither.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "github.fullname" . }}
+  labels:
+    {{- include "github.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "github.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    {{- if .Values.networkPolicy.egress }}
+    - Egress
+    {{- end }}
+  ingress:
+    # An empty from admits every source, and an empty matchLabels every pod in
+    # the namespace: both would turn this policy into allow-all, so refuse them.
+    {{- if not .Values.networkPolicy.allowFrom }}
+    {{- fail "networkPolicy.allowFrom must name at least the hub and the operator" }}
+    {{- end }}
+    - from:
+        {{- range .Values.networkPolicy.allowFrom }}
+        {{- if not . }}
+        {{- fail "networkPolicy.allowFrom entries must not be empty" }}
+        {{- end }}
+        - podSelector:
+            matchLabels:
+              {{- toYaml . | nindent 14 }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.service.port }}
+  {{- if .Values.networkPolicy.egress }}
+  # Adding the Egress type makes every egress this policy does not name a deny
+  # on a policy-enforcing cluster — so the policy must name the one destination
+  # the plugin needs: the hub. The plugin's own client calls HUB_URL for the
+  # agent list, the runs and the token metrics the observed groups are read
+  # for, and a policy that silences it breaks the plugin while rendering
+  # happily. It is the egress mirror of the hub entry in allowFrom — the same
+  # pods, and the port from hub.port, which must be the port in hub.url or the
+  # rule would open a port the plugin never calls:
+  {{- if not .Values.networkPolicy.hubSelector }}
+  {{- fail "networkPolicy.hubSelector must name the hub pods; an empty selector matches every pod in the namespace" }}
+  {{- end }}
+  {{- if .Values.hub.url }}
+  # The port HUB_URL points at. urlParse leaves it inside .host (Go's url.URL
+  # has no Port field); a URL with no explicit port means the scheme's
+  # implicit one.
+  {{- $hub := urlParse .Values.hub.url }}
+  {{- $urlPort := "" }}
+  {{- if regexMatch ":[0-9]+$" $hub.host }}
+  {{- $urlPort = last (splitList ":" $hub.host) }}
+  {{- else }}
+  {{- $urlPort = eq $hub.scheme "https" | ternary "443" "80" }}
+  {{- end }}
+  {{- if ne $urlPort (toString .Values.hub.port) }}
+  {{- fail (printf "hub.port (%v) is not the port in hub.url (%s): the egress rule below would deny the hub calls HUB_URL points at" .Values.hub.port .Values.hub.url) }}
+  {{- end }}
+  {{- end }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.hubSelector | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.hub.port }}
+    # DNS on both transports: even the hub's own in-cluster name has to resolve,
+    # resolvers fall back to TCP on truncated answers, and a pod that cannot
+    # resolve anything is the bug report that follows.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+  {{- end }}
+{{- end }}

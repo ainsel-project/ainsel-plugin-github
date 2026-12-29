@@ -1,0 +1,171 @@
+name: CI
+
+# Every gate the template ships with, in one job, in the order it pays off:
+# the cheap Go checks first, then the UI, then the chart, then the image build
+# that ties them together. The image is only built, never pushed — publishing
+# is release.yml's job.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Test and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check for non-pnpm JS lockfiles
+        # The repo's convention is pnpm for every JS package directory (ui/,
+        # docs-site/), pinned in ui/package.json and the setup steps below.
+        # A stray npm/yarn lockfile is stale by construction and misleads
+        # npm-based tooling; gitignore cannot catch a committed one, so this
+        # does. git ls-files reads the index, so a local, untracked npm
+        # install does not trip it.
+        run: |
+          set -euo pipefail
+          # Join the paths onto one line: a raw newline inside a ::error::
+          # workflow command breaks GHA's annotation parsing, and only the
+          # first path would surface -- exactly when the full list is needed.
+          if found="$(git ls-files '*package-lock.json' '*yarn.lock' '*npm-shrinkwrap.json' | tr '\n' ' ')"; [ -n "$found" ]; then
+            echo "::error::pnpm is the only sanctioned JS package manager; remove the tracked lockfiles: $found" >&2
+            exit 1
+          fi
+
+      # --- Docs -------------------------------------------------------------
+      # Every version statement in README.md and docs/ is derived from
+      # ainsel-plugin.json and chart/Chart.yaml. The cheapest gate, and the one
+      # that fails before the image build rather than in someone's install.
+      - name: Check the docs' version statements
+        run: bash scripts/check-docs-versions.sh
+
+      # --- Go ---------------------------------------------------------------
+      # go test reads the embedded ui/dist, which is committed as a placeholder
+      # (.gitkeep), so the Go checks do not wait on the UI build.
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test the plugin binary
+        run: go test ./...
+
+      # Vulnerability gate over the Go module graph, blocking by design: a fresh
+      # advisory reachable from this code reddens CI until the dependency is
+      # bumped (fail closed, like requireSignature in the runtime). The tool is
+      # first-party Go toolchain, installed at a pinned version — @latest would
+      # be exactly the floating ref this repo pins workflows against.
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          PATH="$PATH:$(go env GOPATH)/bin" govulncheck ./...
+
+      # --- UI ---------------------------------------------------------------
+      # pnpm is installed before setup-node so the pnpm store can be cached.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+
+      - name: Build the UI bundle
+        run: make ui
+
+      - name: Test the UI
+        run: pnpm -C ui test
+
+      # High/critical only: lockfile ecosystems are noisy and blocking on low
+      # would train people to ignore red.
+      - name: Audit UI dependencies
+        run: pnpm -C ui audit --audit-level=high
+
+      # --- Helm chart -------------------------------------------------------
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+
+      - name: Test the chart
+        run: bash chart/tests/render_test.sh
+
+      # --- Image ------------------------------------------------------------
+      # The Dockerfile builds the UI itself, so a green build here proves the
+      # whole thing assembles from a clean checkout, manifest and bundle
+      # included. Nothing is pushed from CI.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the plugin image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          tags: ghcr.io/ainsel-project/ainsel-plugin-github:ci
+          push: false
+
+  # The same checks the deploy workflow repeats before uploading the artifact. They are
+  # repeated on purpose: CI says a pull request is sound, the deploy gate says the thing
+  # actually published is sound, and only the second one can say that about `main`.
+  docs:
+    name: Docs site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # pnpm before setup-node, so the setup-node cache can find the lockfile.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: docs-site/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm -C docs-site install --frozen-lockfile
+
+      - name: Audit docs-site dependencies
+        run: pnpm -C docs-site audit --audit-level=high
+
+      - name: Lint the docs site
+        run: pnpm -C docs-site lint
+
+      # Vendored CSS is excluded by docs-site/.prettierignore, so "formatted" means
+      # "as upstream shipped it" for those files rather than "reformatted by us".
+      - name: Check formatting
+        working-directory: docs-site
+        run: pnpm exec prettier --check "src/**/*.{ts,tsx}" "dev-server/**/*.ts"
+
+      # The repo-wide relative-link check, README.md included: docs-site's tests read only `docs/`,
+      # and the README is the first page a reader of github.com lands on. Self-test first — a
+      # checker that silently matches nothing is worse than no checker.
+      - name: Self-test the Markdown link checker
+        run: python3 scripts/test_check_doc_links.py
+
+      - name: Check relative links in Markdown
+        run: python3 scripts/check-doc-links.py
+
+      - name: Test the docs site
+        run: pnpm -C docs-site test
+
+      # Not only the typecheck: this is the step that copies `docs/` into `dist/`, so it
+      # is where a doc the build cannot publish would surface.
+      - name: Build the docs site
+        run: pnpm -C docs-site build

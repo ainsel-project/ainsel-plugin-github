@@ -1,0 +1,130 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "github.fullname" . }}
+  labels:
+    {{- include "github.labels" . | nindent 4 }}
+spec:
+  # One replica: a plugin is stateless and scales with the hub's traffic, but an
+  # HPA would need a metric the template does not invent. Raise this per install.
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "github.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "github.podLabels" . | nindent 8 }}
+    spec:
+      # Named explicitly: an upgrade from a release that created its own "github"
+      # ServiceAccount leaves the deprecated spec.serviceAccount alias on the live
+      # Deployment, which the API server keeps resolving to the deleted account
+      # unless serviceAccountName is set. The plugin makes no cluster call, so it
+      # mounts no token.
+      serviceAccountName: default
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      # Named on the pod rather than attached to the namespace's default
+      # ServiceAccount, so the pull secrets travel with the chart.
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        # The image's USER is the name "nonroot"; the kubelet can only verify
+        # runAsNonRoot against a numeric uid, so the uid is pinned here.
+        runAsUser: 65532
+        runAsGroup: 65532
+        # The data volume is provisioned owned by root, and the container runs as
+        # the distroless nonroot uid (65532, see the Dockerfile). Without an
+        # fsGroup the first write to $DATA_DIR is a permission error, so the group
+        # is set here and the kubelet makes the mount group-writable for it.
+        fsGroup: 65532
+      containers:
+        - name: plugin
+          # Pinned by digest, the same digest the Plugin resource carries, so
+          # what runs is what the hub registered and what release signing bound.
+          image: "{{ .Values.image.repository }}@{{ required "image.digest is required" .Values.image.digest }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            # The binary listens on $PORT. It is rendered from the same value the
+            # container port, the Service and the NetworkPolicy use, so the port
+            # the hub reaches and the port the binary binds cannot drift apart.
+            - name: PORT
+              value: "{{ .Values.service.port }}"
+            # Where the plugin reaches the hub, to call back with the credential
+            # the hub forwarded on a proxied request. It defaults to the hub
+            # Service in AInsel's namespace, which is where plugins are
+            # installed; an empty value means the plugin runs standalone with hub
+            # calls disabled.
+            - name: HUB_URL
+              value: {{ .Values.hub.url | quote }}
+            # Where the plugin keeps its store: the event-subject cache and the
+            # observed groups. It is a fixed path, and it
+            # is the mountPath of the data volume below: the two are the same
+            # directory read twice, and the render test pins it.
+            - name: DATA_DIR
+              value: /data
+            # Which GitHub the plugin links to: "cloud" or "enterprise", and the
+            # enterprise host when there is one. Every issue, PR and repo the
+            # plugin shows is linked back there, so an install pointed at an
+            # Enterprise Server sets them and never guesses.
+            #
+            # The two are refused as anything else, because a typo is not loud here:
+            # a kind the plugin does not know reads as cloud, so "enterprize" would
+            # ship a pod whose links all point at github.com while its admin believes
+            # it shows their own server.
+            {{- if not (has .Values.target.kind (list "cloud" "enterprise")) }}
+            {{- fail "target.kind must be \"cloud\" or \"enterprise\", not a typo neither side knows" }}
+            {{- end }}
+            - name: GITHUB_TARGET_KIND
+              value: {{ .Values.target.kind | quote }}
+            - name: GITHUB_HOST
+              {{- if eq .Values.target.kind "enterprise" }}
+              # Enterprise without a host is an install that could serve nothing:
+              # every link would point at nowhere, so the
+              # render refuses rather than shipping it.
+              value: {{ required "target.host is required when target.kind is enterprise" .Values.target.host | quote }}
+              {{- else }}
+              value: {{ .Values.target.host | quote }}
+              {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            # The one writable directory: the plugin's root filesystem is read
+            # only, so everything the plugin keeps goes here.
+            - name: data
+              mountPath: /data
+          securityContext:
+            readOnlyRootFilesystem: true
+            # The pod runs as a fixed non-root uid with no capabilities; these
+            # close the two remaining ways a container process gets privileges
+            # back: setuid/escalation and a kernel profile the runtime allows.
+            allowPrivilegeEscalation: false
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "github.pvcName" . }}
+          {{- else }}
+          # Persistence switched off leaves the store to the pod's lifetime: the
+          # mount is still there, so $DATA_DIR always exists.
+          emptyDir: {}
+          {{- end }}

@@ -1,0 +1,38 @@
+{
+  "action": "created",
+  "comment": {
+    "url": "https://api.github.com/repos/octocat/hello-world/issues/comments/2900123456",
+    "id": 2900123456,
+    "node_id": "IC_kwDOXyZabc5hijKl",
+    "body": "Reproduced on a fresh install: the two deleted remotes are the ones missing.",
+    "created_at": "2026-10-19T07:41:22Z",
+    "author_association": "OWNER",
+    "user": { "login": "octocat", "type": "User" },
+    "html_url": "https://github.com/octocat/hello-world/issues/7#issuecomment-2900123456"
+  },
+  "issue": {
+    "url": "https://api.github.com/repos/octocat/hello-world/issues/7",
+    "repository_url": "https://api.github.com/repos/octocat/hello-world",
+    "id": 2468101213,
+    "number": 7,
+    "title": "Nightly sync job silently skips deleted repos",
+    "body": "The registry lists nine repositories; the sync log only mentions seven.",
+    "state": "open",
+    "locked": false,
+    "comments": 1,
+    "author_association": "OWNER",
+    "labels": [{ "id": 3811, "name": "bug" }],
+    "html_url": "https://github.com/octocat/hello-world/issues/7"
+  },
+  "repository": {
+    "id": 101234567,
+    "name": "hello-world",
+    "full_name": "octocat/hello-world",
+    "owner": { "login": "octocat", "type": "User" },
+    "html_url": "https://github.com/octocat/hello-world",
+    "default_branch": "main",
+    "private": false
+  },
+  "installation": { "id": 10000001, "account": { "login": "octocat" } },
+  "sender": { "login": "octocat", "type": "User" }
+}

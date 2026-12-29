@@ -1,0 +1,58 @@
+{
+  "action": "created",
+  "comment": {
+    "url": "https://api.github.com/repos/ainsel-project/ainsel/issues/comments/2900123457",
+    "id": 2900123457,
+    "body": "Please cover the eviction path before this merges.",
+    "created_at": "2026-10-20T09:03:11Z",
+    "author_association": "COLLABORATOR",
+    "user": {
+      "login": "ainsel-reviewer[bot]",
+      "type": "Bot"
+    },
+    "html_url": "https://github.com/ainsel-project/ainsel/pull/12#issuecomment-2900123457",
+    "node_id": "IC_kwDOXyZabc5hijKm"
+  },
+  "issue": {
+    "url": "https://api.github.com/repos/ainsel-project/ainsel/issues/12",
+    "repository_url": "https://api.github.com/repos/ainsel-project/ainsel",
+    "id": 2468101218,
+    "number": 12,
+    "title": "Add offline deck cache",
+    "body": "Cards should stay swipeable with no network.",
+    "state": "open",
+    "locked": false,
+    "comments": 1,
+    "author_association": "MEMBER",
+    "labels": [],
+    "pull_request": {
+      "url": "https://api.github.com/repos/ainsel-project/ainsel/pulls/12",
+      "html_url": "https://github.com/ainsel-project/ainsel/pull/12",
+      "diff_url": "https://github.com/ainsel-project/ainsel/pull/12.diff",
+      "patch_url": "https://github.com/ainsel-project/ainsel/pull/12.patch"
+    },
+    "html_url": "https://github.com/ainsel-project/ainsel/pull/12"
+  },
+  "repository": {
+    "id": 101234568,
+    "name": "ainsel",
+    "full_name": "ainsel-project/ainsel",
+    "owner": {
+      "login": "ainsel-project",
+      "type": "Organization"
+    },
+    "html_url": "https://github.com/ainsel-project/ainsel",
+    "default_branch": "main",
+    "private": true
+  },
+  "installation": {
+    "id": 10000001,
+    "account": {
+      "login": "ainsel-project"
+    }
+  },
+  "sender": {
+    "login": "ainsel-reviewer[bot]",
+    "type": "Bot"
+  }
+}

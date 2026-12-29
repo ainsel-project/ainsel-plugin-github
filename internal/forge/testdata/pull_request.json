@@ -1,0 +1,40 @@
+{
+  "action": "opened",
+  "number": 88,
+  "pull_request": {
+    "url": "https://api.github.com/repos/ainsel-project/ainsel/pulls/88",
+    "id": 2233445566,
+    "number": 88,
+    "state": "open",
+    "locked": false,
+    "title": "Register the github plugin in the chart",
+    "body": "Adds the Plugin resource for the github plugin, off by default.\nThe chart keeps the hub's own resources untouched.",
+    "user": { "login": "octocat", "type": "User" },
+    "draft": false,
+    "created_at": "2026-10-21T10:02:41Z",
+    "head": {
+      "label": "ainsel-project:feat/register-github-plugin",
+      "ref": "feat/register-github-plugin",
+      "sha": "7d3e18b6c42f9c1a4d3b7e5c08a1d6f4b2e9c7a0"
+    },
+    "base": {
+      "label": "ainsel-project:main",
+      "ref": "main",
+      "sha": "05d3e18b6c42f9c1a4d3b7e5c08a1d6f4b2e9c7a"
+    },
+    "mergeable": null,
+    "merged": false,
+    "html_url": "https://github.com/ainsel-project/ainsel/pull/88"
+  },
+  "repository": {
+    "id": 101234568,
+    "name": "ainsel",
+    "full_name": "ainsel-project/ainsel",
+    "owner": { "login": "ainsel-project", "type": "Organization" },
+    "html_url": "https://github.com/ainsel-project/ainsel",
+    "default_branch": "main",
+    "private": true
+  },
+  "installation": { "id": 10000001, "account": { "login": "ainsel-project" } },
+  "sender": { "login": "octocat", "type": "User" }
+}

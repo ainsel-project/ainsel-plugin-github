@@ -1,0 +1,35 @@
+# Build output
+/bin
+# A bare `go build ./cmd/plugin` drops the binary in the repo root.
+/plugin
+
+# UI build inputs and outputs (ui/dist/.gitkeep stays tracked so the
+# embedded directory is never missing)
+ui/node_modules/
+ui/dist/*
+!ui/dist/.gitkeep
+
+# Docs site: build inputs and outputs. The config build emits these next to the
+# sources (tsc -b, composite project), so they are artifacts rather than code.
+docs-site/node_modules/
+docs-site/dist/
+docs-site/*.tsbuildinfo
+docs-site/vite.config.js
+docs-site/vite.config.d.ts
+docs-site/vitest.config.js
+docs-site/vitest.config.d.ts
+
+# Python bytecode emitted when scripts/test_check_doc_links.py imports
+# check-doc-links — a build artifact, never source.
+__pycache__/
+
+# Only pnpm lockfiles are tracked (the pin lives in ui/package.json's
+# packageManager). An npm or yarn lockfile is stale by construction next to
+# pnpm-lock.yaml; ignore them so an accidental `git add .` after a local
+# `npm install` does not stage one. CI's guard step is the backstop for
+# force-added ones. npm-shrinkwrap.json is ignored as well on purpose: it is
+# only meaningful in published packages, and both JS packages here are
+# private, so the guard's third banned file has no legitimate use here.
+package-lock.json
+yarn.lock
+npm-shrinkwrap.json

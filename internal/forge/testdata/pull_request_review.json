@@ -1,0 +1,47 @@
+{
+  "action": "submitted",
+  "review": {
+    "id": 3344556677,
+    "node_id": "PRR_kwDOXyZabc5Bcdef",
+    "user": { "login": "ainsel-reviewer[bot]", "type": "Bot" },
+    "body": "LGTM, the eviction path is covered now.",
+    "state": "approved",
+    "html_url": "https://github.com/ainsel-project/ainsel/pull/12#pullreviewreview-3344556677",
+    "submitted_at": "2026-10-21T11:27:05Z"
+  },
+  "pull_request": {
+    "url": "https://api.github.com/repos/ainsel-project/ainsel/pulls/12",
+    "id": 2233445512,
+    "number": 12,
+    "state": "open",
+    "locked": false,
+    "title": "Add offline deck cache",
+    "body": "Caches the active deck in IndexedDB and falls back to the network on a miss.",
+    "user": { "login": "ainsel-developer[bot]", "type": "Bot" },
+    "draft": false,
+    "head": {
+      "label": "ainsel-project:feat/offline-cache",
+      "ref": "feat/offline-cache",
+      "sha": "2f9c1a4d3b7e5c08a1d6f4b2e9c7a05d3e18b6c4"
+    },
+    "base": {
+      "label": "ainsel-project:main",
+      "ref": "main",
+      "sha": "b6c4182f9c1a4d3b7e5c08a1d6f4b2e9c7a05d3e"
+    },
+    "mergeable": true,
+    "merged": false,
+    "html_url": "https://github.com/ainsel-project/ainsel/pull/12"
+  },
+  "repository": {
+    "id": 101234568,
+    "name": "ainsel",
+    "full_name": "ainsel-project/ainsel",
+    "owner": { "login": "ainsel-project", "type": "Organization" },
+    "html_url": "https://github.com/ainsel-project/ainsel",
+    "default_branch": "main",
+    "private": true
+  },
+  "installation": { "id": 10000001, "account": { "login": "ainsel-project" } },
+  "sender": { "login": "ainsel-reviewer[bot]", "type": "Bot" }
+}

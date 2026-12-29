@@ -1,0 +1,127 @@
+# Default values for the github plugin chart.
+
+image:
+  repository: ghcr.io/ainsel-project/ainsel-plugin-github
+  # digest is required: AInsel's Plugin resource pins the image by digest, so a
+  # signed release binds to exactly what runs. The chart refuses to render
+  # without it (see chart/tests/render_test.sh).
+  digest: ""
+
+# Secrets for pulling the image from a private registry, as a list of
+# {name: <secret>}. Named on the pod, so they travel with the chart.
+imagePullSecrets: []
+
+service:
+  # The only port this chart owns: the container port, the $PORT the binary
+  # reads, the Service port and the NetworkPolicy's allowed port all render from
+  # here (pinned by chart/tests/render_test.sh). The hub's port is a different
+  # one and lives in hub.url and hub.port.
+  port: 8080
+
+hub:
+  # Where the plugin reaches the hub, rendered as the container's $HUB_URL. The
+  # hub's Service name and port in AInsel's own namespace, which is where plugins
+  # are installed. Empty leaves hub calls disabled, so the plugin still runs
+  # standalone.
+  #
+  # These are the post-rename names: the core renamed the hub's Service
+  # (hub-backend -> hub), so they need AInsel at least at the core release named
+  # in docs/compatibility.md (the rename landed in core 05d18f2 — provenance for
+  # bisecting, not the requirement to check). On a cluster still running an older
+  # core chart, set hub.url and the networkPolicy selectors to the old names
+  # explicitly rather than upgrading the plugin on its own.
+  url: http://hub:8080
+  # The hub's own port — the destination port of the plugin's egress rule when
+  # networkPolicy.egress adds the Egress type. It must be the port in
+  # hub.url above: a rule for a different port would deny exactly the hub calls
+  # HUB_URL points at, so the render refuses the mismatch (see
+  # chart/tests/render_test.sh).
+  port: 8080
+
+target:
+  # Which GitHub this plugin links to: "cloud" (github.com) or "enterprise"
+  # (one GitHub Enterprise Server host). Rendered as the container's
+  # $GITHUB_TARGET_KIND and $GITHUB_HOST; every issue, PR and repo the plugin
+  # shows is linked back there. The chart refuses to render anything else — an
+  # unknown kind reads as cloud at runtime, which is a typo that ships links to
+  # the wrong host.
+  kind: cloud
+  # The GitHub Enterprise Server host, without scheme, e.g. "github.example.com".
+  # Required when kind is "enterprise" — the chart refuses to render without it
+  # (see chart/tests/render_test.sh) — and rendered as the container's
+  # $GITHUB_HOST.
+  host: ""
+
+persistence:
+  # The plugin's store: the event subjects it caches and the observed AInsel
+  # groups it reads them for, so a restart keeps the cache and the group list.
+  # The pod runs with a read-only root
+  # filesystem, so this volume is the one place it may write; it is mounted at
+  # /data and the container's $DATA_DIR points there.
+  enabled: true
+  size: 1Gi
+  # storageClass names the StorageClass the PVC asks for. Empty uses the
+  # cluster's default, which is what a dev install has.
+  storageClass: ""
+
+plugin:
+  # create renders the ainsel.dev/v1alpha1 Plugin resource that registers this
+  # plugin with the hub. Turn it off when the CR is managed elsewhere (e.g. by
+  # GitOps or a separate app-of-apps).
+  create: true
+  disabled: false
+  # Permissions from the closed vocabulary the plugin is granted without an
+  # admin approving each one. Empty means the list is left off the resource.
+  # This is the plugin's whole read set, and every entry is one internal/hub
+  # makes on the hub, mapped by the hub's own plugin route gate:
+  # invocations:read (GET /api/v1/invocations and /api/v1/events/{id}, the
+  # runs), observability:read (the token metrics), agents:read (the agent
+  # list the observed groups filter). There is no groups permission: the hub's
+  # vocabulary has none.
+  approvedPermissions:
+    - invocations:read
+    - observability:read
+    - agents:read
+  # Group ids whose background identity the plugin may act for, when there is no
+  # user behind the call. The observation path needs none of it — every hub read
+  # is made as the caller the hub forwarded. Empty means the list is left off
+  # the resource; an admin grants it later too, e.g. with AInsel's
+  # set_plugin_group_access tool.
+  groupAccess: []
+
+networkPolicy:
+  enabled: true
+  # Who may reach the plugin's service port. Nothing else talks to a plugin
+  # directly: the browser and agents go through the hub proxy, and a pod that
+  # reached the plugin on its own would bypass the hub's authentication, the
+  # permission checks and the group filtering. These are the two label sets
+  # AInsel admits to plugin pods; each entry is one podSelector peer. Same core
+  # release as hub.url: these are the post-rename component labels (see
+  # docs/compatibility.md; provenance: core 05d18f2), and hubSelector below has
+  # to name the same hub label.
+  allowFrom:
+    - app.kubernetes.io/component: hub
+    - app.kubernetes.io/component: event-gateway-operator
+  # egress adds the Egress policy type and the rules the plugin needs to reach
+  # the hub (see hubSelector and hub.port) plus DNS, without which even the
+  # hub's in-cluster name would not resolve. AInsel itself restricts no egress,
+  # so this only matters where the cluster does — and the plugin makes no
+  # outbound calls of its own: everything it shows comes from the hub, as the
+  # caller.
+  #
+  # Adding this type denies every other egress too, which is the point: a
+  # compromised plugin pod cannot talk anywhere but the hub. Turning egress off
+  # drops the Egress type and with it both rules.
+  egress: true
+  # hubSelector picks the pods the plugin's hub calls go to — the egress side
+  # of the hub entry in allowFrom above; keep the two in step. An empty
+  # selector would match every pod in the namespace, so the render refuses it.
+  hubSelector:
+    app.kubernetes.io/component: hub
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

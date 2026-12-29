@@ -1,0 +1,17 @@
+{
+  "action": "added",
+  "installation": {
+    "id": 10000001,
+    "account": { "login": "ainsel-project", "type": "Organization" },
+    "target_type": "Organization",
+    "app_id": 2812345
+  },
+  "repositories": [
+    { "id": 101234567, "name": "hello-world", "full_name": "octocat/hello-world", "private": false }
+  ],
+  "repositories_added": [
+    { "id": 101234568, "name": "ainsel", "full_name": "ainsel-project/ainsel", "private": true }
+  ],
+  "repositories_removed": [],
+  "sender": { "login": "octocat", "type": "User" }
+}

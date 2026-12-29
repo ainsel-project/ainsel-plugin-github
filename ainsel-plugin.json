@@ -1,0 +1,52 @@
+{
+  "id": "github",
+  "displayName": "GitHub",
+  "version": "0.4.0",
+  "pluginApi": "1.1",
+  "description": "The work AInsel's hand-made agents did on GitHub: runs, live board and the groups observed.",
+  "ui": {
+    "entry": "/ui/index.js",
+    "pages": [
+      {
+        "path": "/now",
+        "label": "Live",
+        "section": "GitHub",
+        "icon": "activity",
+        "component": "LivePage"
+      },
+      {
+        "path": "/work",
+        "label": "Issues & PRs",
+        "section": "GitHub",
+        "icon": "git-pull-request",
+        "component": "WorkPage"
+      },
+      {
+        "path": "/settings",
+        "label": "Settings",
+        "section": "GitHub",
+        "icon": "sliders-horizontal",
+        "component": "SettingsPage"
+      }
+    ]
+  },
+  "api": {
+    "basePath": "/api"
+  },
+  "mcp": {
+    "path": "/mcp",
+    "audience": {
+      "list_now": "both",
+      "list_work": "both",
+      "get_work_item": "both",
+      "get_invocation_work": "both",
+      "observe_get": "both",
+      "observe_update": "operator"
+    }
+  },
+  "permissions": [
+    "invocations:read",
+    "observability:read",
+    "agents:read"
+  ]
+}

@@ -1,0 +1,77 @@
+# Supply-chain watchtower for this repo — the counterpart to the SHA-pinned
+# actions and digest-pinned base images: a pinned action nobody bumps is a
+# stale action, so the same PR that pinned them introduced this file.
+# Dependabot reads the `# v<semver>` comment on each `uses:` line to keep the
+# SHA and the version comment in step when it opens a bump PR.
+#
+# Note: this config is inert until Dependabot is enabled in the repo's
+# security settings (Insights -> Dependabot).
+
+version: 2
+updates:
+  # Weekly for actions: bump PRs land as one batch, and the pins only move
+  # when a release of the action exists.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  # Daily for code dependencies: a new advisory against a dependency should
+  # surface within a day. GitHub's automated security responses still handle
+  # criticals in between.
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: daily
+    groups:
+      go-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directory: /ui
+    schedule:
+      interval: daily
+    groups:
+      ui-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directory: /docs-site
+    schedule:
+      interval: daily
+    groups:
+      docs-site-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  # Keeps the Dockerfile's `@sha256:` base-image digests current; matches the
+  # tag in the trailing comment of each FROM line.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: daily
+    groups:
+      docker-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
