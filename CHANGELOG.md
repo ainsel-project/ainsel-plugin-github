@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/ainsel-project/ainsel-plugin-github/compare/v0.4.0...v0.5.0) (2026-12-29)
+
+
+### Features
+
+* AInsel plugin for GitHub ([0095476](https://github.com/ainsel-project/ainsel-plugin-github/commit/00954769f3e8603e94d74b51a41b1caa58390ca1))
+
 ## [0.4.0](https://github.com/ainsel-project/ainsel-plugin-github/compare/v0.3.1...v0.4.0) (2026-12-27)
 
 
