@@ -7,7 +7,7 @@
 # line for the reader (the `FROM` reference already carries the tag name, which
 # is what Dependabot's docker ecosystem keys on to keep the digest fresh).
 # node:24-bookworm
-FROM node:25-bookworm@sha256:78839ac448c23517f8eab2e8f7943d9b4f73979eb7f8bed2c73dbf72ff869e7b AS ui
+FROM node:26-bookworm@sha256:46b1474ea201f33d5e7e48161021d9951de265d886ec0e638ebfb430ac3e84be AS ui
 
 # Corepack picks the pnpm version from the package.json in the *working
 # directory* — the repo root has none, so running from /src would make it fall
