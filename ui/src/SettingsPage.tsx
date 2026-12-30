@@ -21,92 +21,92 @@
  * not a security boundary, the server's gate is.
  */
 
-import { useEffect, useState } from "react";
-import { asApiError, getObserve, putObserve } from "./api";
-import { Button, Field, Input, Notice, Panel, Select, usePluginContext } from "@ainsel/plugin-sdk";
+import { useEffect, useState } from 'react'
+import { asApiError, getObserve, putObserve } from './api'
+import { Button, Field, Input, Notice, Panel, Select, usePluginContext } from '@ainsel/plugin-sdk'
 
 export function SettingsPage() {
-  const { api, user } = usePluginContext();
+  const { api, user } = usePluginContext()
 
   // The stored list, or null while it loads; the draft is what Save would send.
-  const [stored, setStored] = useState<string[] | null>(null);
-  const [draft, setDraft] = useState<string[]>([]);
-  const [warnings, setWarnings] = useState<string[]>([]);
-  const [picked, setPicked] = useState("");
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [stored, setStored] = useState<string[] | null>(null)
+  const [draft, setDraft] = useState<string[]>([])
+  const [warnings, setWarnings] = useState<string[]>([])
+  const [picked, setPicked] = useState('')
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    let current = true;
+    let current = true
     getObserve(api)
       .then((response) => {
-        if (!current) return;
-        setStored(response.groups);
-        setDraft(response.groups);
-        setWarnings(response.warnings ?? []);
+        if (!current) return
+        setStored(response.groups)
+        setDraft(response.groups)
+        setWarnings(response.warnings ?? [])
       })
       .catch((err) => {
-        if (current) setLoadError(asApiError(err).message ?? "Could not load the observed groups.");
-      });
+        if (current) setLoadError(asApiError(err).message ?? 'Could not load the observed groups.')
+      })
     return () => {
-      current = false;
-    };
-  }, [api]);
+      current = false
+    }
+  }, [api])
 
-  const isAdmin = user.isAdmin;
-  const dirty = stored !== null && draft.join("\u0000") !== stored.join("\u0000");
+  const isAdmin = user.isAdmin
+  const dirty = stored !== null && draft.join('\u0000') !== stored.join('\u0000')
 
   // The add control draws over the groups the hub lists for the caller, less the
   // ones the draft already holds; a name typed by hand is accepted as given.
-  const available = user.groups.map((group) => group.name).filter((name) => !draft.includes(name));
+  const available = user.groups.map((group) => group.name).filter((name) => !draft.includes(name))
 
   function addGroup() {
-    const name = picked.trim();
-    if (name === "" || draft.includes(name)) return;
-    setDraft([...draft, name]);
-    setPicked("");
-    setSaved(false);
-    setSaveError(null);
-    setWarnings([]);
+    const name = picked.trim()
+    if (name === '' || draft.includes(name)) return
+    setDraft([...draft, name])
+    setPicked('')
+    setSaved(false)
+    setSaveError(null)
+    setWarnings([])
   }
 
   function removeGroup(name: string) {
-    setDraft(draft.filter((group) => group !== name));
-    setSaved(false);
-    setSaveError(null);
-    setWarnings([]);
+    setDraft(draft.filter((group) => group !== name))
+    setSaved(false)
+    setSaveError(null)
+    setWarnings([])
   }
 
   function discard() {
-    if (stored === null) return;
-    setDraft(stored);
-    setPicked("");
-    setSaveError(null);
-    setSaved(false);
+    if (stored === null) return
+    setDraft(stored)
+    setPicked('')
+    setSaveError(null)
+    setSaved(false)
     // The warnings belong to what is stored, so they come back with it.
     getObserve(api)
       .then((response) => setWarnings(response.warnings ?? []))
-      .catch(() => setWarnings([]));
+      .catch(() => setWarnings([]))
   }
 
   function save() {
-    setSaving(true);
-    setSaveError(null);
-    setSaved(false);
+    setSaving(true)
+    setSaveError(null)
+    setSaved(false)
     putObserve(api, draft)
       .then((response) => {
-        setStored(response.groups);
-        setDraft(response.groups);
-        setWarnings(response.warnings ?? []);
-        setSaved(true);
+        setStored(response.groups)
+        setDraft(response.groups)
+        setWarnings(response.warnings ?? [])
+        setSaved(true)
       })
       .catch((err) => {
-        const failure = asApiError(err);
-        setSaveError(failure.message ?? "Could not save the observed groups.");
+        const failure = asApiError(err)
+        setSaveError(failure.message ?? 'Could not save the observed groups.')
       })
-      .finally(() => setSaving(false));
+      .finally(() => setSaving(false))
   }
 
   const addField = (
@@ -116,7 +116,7 @@ export function SettingsPage() {
       hint={
         available.length > 0
           ? undefined
-          : "No further groups are listed for you — type the name. A group no agent is visible in is saved with a warning."
+          : 'No further groups are listed for you — type the name. A group no agent is visible in is saved with a warning.'
       }
     >
       {available.length > 0 ? (
@@ -136,22 +136,21 @@ export function SettingsPage() {
         />
       )}
     </Field>
-  );
+  )
 
   return (
     <Panel className="github-settings" title="Settings">
       <div className="stack gap-sm">
         <p className="text-soft" style={{ fontSize: 14, maxWidth: 640 }}>
           The AInsel groups whose agents' work this plugin shows. Set them here or over MCP (
-          <code className="github-settings-code">observe_update</code>); a change applies at once, no restart.
+          <code className="github-settings-code">observe_update</code>); a change applies at once,
+          no restart.
         </p>
 
         {loadError !== null ? (
           <Notice variant="err">{loadError}</Notice>
         ) : stored === null ? (
-          <p className="github-settings-status text-muted">
-            Loading...
-          </p>
+          <p className="github-settings-status text-muted">Loading...</p>
         ) : (
           <>
             {draft.length === 0 ? (
@@ -159,10 +158,16 @@ export function SettingsPage() {
                 No groups are observed yet — this plugin shows no work.
               </p>
             ) : (
-              <ul className="github-settings-list stack gap-xs" style={{ padding: 0, listStyle: "none" }}>
+              <ul
+                className="github-settings-list stack gap-xs"
+                style={{ padding: 0, listStyle: 'none' }}
+              >
                 {draft.map((name) => (
                   <li key={name} className="cluster gap-sm between">
-                    <span className="github-settings-name" style={{ fontVariantNumeric: "tabular-nums" }}>
+                    <span
+                      className="github-settings-name"
+                      style={{ fontVariantNumeric: 'tabular-nums' }}
+                    >
                       {name}
                     </span>
                     {isAdmin ? (
@@ -176,9 +181,13 @@ export function SettingsPage() {
             )}
 
             {isAdmin ? (
-              <div className="cluster gap-sm" style={{ alignItems: "flex-end" }}>
-                <div style={{ flex: "1 1 240px", minWidth: 0 }}>{addField}</div>
-                <Button className="github-settings-add" onClick={addGroup} disabled={picked.trim() === "" || draft.includes(picked.trim())}>
+              <div className="cluster gap-sm" style={{ alignItems: 'flex-end' }}>
+                <div style={{ flex: '1 1 240px', minWidth: 0 }}>{addField}</div>
+                <Button
+                  className="github-settings-add"
+                  onClick={addGroup}
+                  disabled={picked.trim() === '' || draft.includes(picked.trim())}
+                >
                   Add
                 </Button>
               </div>
@@ -191,12 +200,16 @@ export function SettingsPage() {
             {isAdmin ? (
               <div className="cluster gap-sm">
                 <Button className="github-settings-save" onClick={save} disabled={!dirty || saving}>
-                  {saving ? "Saving..." : "Save"}
+                  {saving ? 'Saving...' : 'Save'}
                 </Button>
                 <Button onClick={discard} disabled={!dirty || saving}>
                   Discard
                 </Button>
-                {saved ? <span className="text-muted" style={{ fontSize: 13 }}>Saved.</span> : null}
+                {saved ? (
+                  <span className="text-muted" style={{ fontSize: 13 }}>
+                    Saved.
+                  </span>
+                ) : null}
               </div>
             ) : null}
 
@@ -216,5 +229,5 @@ export function SettingsPage() {
         )}
       </div>
     </Panel>
-  );
+  )
 }

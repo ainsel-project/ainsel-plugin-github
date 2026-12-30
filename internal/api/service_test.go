@@ -304,7 +304,7 @@ func TestUnreadableGroupIsSkipped(t *testing.T) {
 	spy := newSpy()
 	// The caller may not read the blind group: the hub's answer as them names no
 	// agent in it — and the runs its agents made go unread with it.
-	spy.Fake.SeedRuns = append(spy.Fake.SeedRuns, work.Run{
+	spy.SeedRuns = append(spy.SeedRuns, work.Run{
 		ID: "inv-blind", Agent: "a-blind", Status: "success",
 		Start: at(16, 0), End: ending(at(16, 5)),
 		Subject: issueOf("blind/repo", 1, "Not visible"),
@@ -336,10 +336,10 @@ func TestUnreadableGroupIsSkipped(t *testing.T) {
 func TestRunsDeduplicatedByInvocationID(t *testing.T) {
 	spy := newSpy()
 	// The same agent listed under two observed groups, and a run answered twice.
-	spy.Fake.Agents = append(spy.Fake.Agents,
+	spy.Agents = append(spy.Agents,
 		hub.Ref{ID: agentRefiner, Name: "ainsel refiner", GroupName: "g-second"},
 	)
-	spy.Fake.SeedRuns = append(spy.Fake.SeedRuns, work.Run{
+	spy.SeedRuns = append(spy.SeedRuns, work.Run{
 		ID: "inv-1", Agent: agentRefiner, Status: "success",
 		Start: at(9, 0), End: ending(at(9, 30)), CostUSD: 0.25, CostKnown: true,
 		Subject: issueOf(appsRepo, 12, "Search the word list"),
@@ -439,7 +439,7 @@ func TestNowListsActiveRunsWithTheirPages(t *testing.T) {
 	}
 
 	// The run that started last is the one being waited on.
-	if got := runs[0].Run.ID; got != "inv-5" {
+	if got := runs[0].ID; got != "inv-5" {
 		t.Errorf("first run = %q, want inv-5 (started last)", got)
 	}
 	if got, want := runs[0].URL, testWeb+"/"+otherRepo+"/issues/3"; got != want {
@@ -449,12 +449,12 @@ func TestNowListsActiveRunsWithTheirPages(t *testing.T) {
 		t.Errorf("an issue's issueUrl = %q, want none", runs[0].IssueURL)
 	}
 	// The role comes from the agent's display name, not from the hub.
-	if got := runs[0].Run.Role; got != "refiner" {
+	if got := runs[0].Role; got != "refiner" {
 		t.Errorf("run role = %q, want %q", got, "refiner")
 	}
 
 	pr := runs[1]
-	if got := pr.Run.ID; got != "inv-3" {
+	if got := pr.ID; got != "inv-3" {
 		t.Fatalf("second run = %q, want inv-3", got)
 	}
 	// "pull" is the path GitHub serves; "pulls" only redirects to it.
@@ -464,7 +464,7 @@ func TestNowListsActiveRunsWithTheirPages(t *testing.T) {
 	if got, want := pr.IssueURL, testWeb+"/"+appsRepo+"/issues/12"; got != want {
 		t.Errorf("pull run issueUrl = %q, want %q", got, want)
 	}
-	if got := pr.Run.Role; got != "reviewer" {
+	if got := pr.Role; got != "reviewer" {
 		t.Errorf("pull run role = %q, want reviewer", got)
 	}
 }

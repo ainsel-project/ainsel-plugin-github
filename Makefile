@@ -1,11 +1,18 @@
 IMAGE ?= ghcr.io/ainsel-project/ainsel-plugin-github
 
-.PHONY: test ui build image chart-lint docs-check run
+.PHONY: test lint ui build image chart-lint docs-check run
 
 ## test: run the Go tests and the UI tests
 test:
 	go test ./...
 	pnpm -C ui test
+
+## lint: run the Go and UI static checks
+lint:
+	golangci-lint run ./...
+	pnpm -C ui typecheck
+	pnpm -C ui lint
+	pnpm -C ui format:check
 
 ## ui: install UI dependencies and build the bundle
 ui:

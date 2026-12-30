@@ -458,9 +458,7 @@ func (c *HTTPClient) invocationsSince(ctx context.Context, since time.Time) ([]i
 		if err := c.get(ctx, "/api/v1/invocations", q, &resp); err != nil {
 			return nil, err
 		}
-		for _, inv := range resp.Invocations {
-			out = append(out, inv)
-		}
+		out = append(out, resp.Invocations...)
 		if len(resp.Invocations) == 0 || page >= resp.TotalPages {
 			return out, nil
 		}

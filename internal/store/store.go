@@ -79,11 +79,11 @@ func Open(dir string) (*Store, error) {
 	db.SetMaxOpenConns(1)
 
 	if _, err := db.ExecContext(context.Background(), schema); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, fmt.Errorf("store: cannot create schema in %q: %w", dir, err)
 	}
 	if _, err := db.ExecContext(context.Background(), `DROP TABLE IF EXISTS installs;`); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, fmt.Errorf("store: cannot drop the legacy installs table: %w", err)
 	}
 	return &Store{db: db}, nil
@@ -126,21 +126,21 @@ func (s *Store) Subjects(ctx context.Context, eventIDs []string) (map[string]for
 		for rows.Next() {
 			var id, data string
 			if err := rows.Scan(&id, &data); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, fmt.Errorf("store: cannot read an event subject: %w", err)
 			}
 			var subject forge.Subject
 			if err := json.Unmarshal([]byte(data), &subject); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				return nil, fmt.Errorf("store: cannot decode the subject of event %q: %w", id, err)
 			}
 			out[id] = subject
 		}
 		if err := rows.Err(); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, fmt.Errorf("store: cannot read event subjects: %w", err)
 		}
-		rows.Close()
+		_ = rows.Close()
 	}
 	return out, nil
 }
@@ -164,7 +164,7 @@ func (s *Store) PutSubjects(ctx context.Context, subjects map[string]forge.Subje
 	if err != nil {
 		return fmt.Errorf("store: cannot begin the event subject write: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	const q = `
 INSERT INTO event_subjects (event_id, data, read_at)
@@ -214,7 +214,7 @@ func (s *Store) ObservedGroups(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("store: cannot read the observed groups: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	names := []string{}
 	for rows.Next() {
@@ -252,7 +252,7 @@ func (s *Store) SetObservedGroups(ctx context.Context, names []string) error {
 	if err != nil {
 		return fmt.Errorf("store: cannot begin the observed-groups write: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM observed_groups;`); err != nil {
 		return fmt.Errorf("store: cannot replace the observed groups: %w", err)
