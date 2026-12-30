@@ -90,8 +90,20 @@ jobs:
           cache: pnpm
           cache-dependency-path: ui/pnpm-lock.yaml
 
+      - name: Install UI dependencies
+        run: pnpm -C ui install --frozen-lockfile
+
+      - name: Type-check the UI
+        run: pnpm -C ui typecheck
+
+      - name: Lint the UI
+        run: pnpm -C ui lint
+
+      - name: Check UI formatting
+        run: pnpm -C ui format:check
+
       - name: Build the UI bundle
-        run: make ui
+        run: pnpm -C ui build
 
       - name: Test the UI
         run: pnpm -C ui test

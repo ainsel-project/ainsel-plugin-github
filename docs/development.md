@@ -16,7 +16,7 @@ How to build, test and extend the plugin, and the conventions the existing code 
 
 ## Toolchain
 
-Go 1.26 for the plugin, Node 24 with pnpm 9.15.9 for the console, Helm for the chart, Docker for the image.
+Go 1.26 for the plugin, golangci-lint 2.16.0, Node 24 with pnpm 9.15.9 for the console, Helm for the chart, Docker for the image.
 The CI workflow pins these; matching it locally saves a round trip.
 
 **pnpm is the only sanctioned package manager** for the JS directories (`ui/`, `docs-site/`); the version is
@@ -30,6 +30,7 @@ lockfile fails CI.
 | Command           | Does                                                        |
 | ----------------- | ----------------------------------------------------------- |
 | `make test`       | `go test ./...` and the UI tests                            |
+| `make lint`       | Go lint plus UI typecheck, lint and formatting checks       |
 | `make ui`         | Install UI dependencies and build the bundle                |
 | `make build`      | `make ui`, then build `bin/plugin` with the bundle embedded |
 | `make image`      | `docker build` as `$(IMAGE):dev`                            |
@@ -40,7 +41,7 @@ lockfile fails CI.
 
 The docs site has its own package: `pnpm -C docs-site lint`, `test`, `build`, `dev`.
 
-CI runs one job that does all of it: the docs version check, vet, Go tests, the UI build, the UI tests, the
+CI runs one job that does all of it: the docs version check, Go vet/lint/tests, govulncheck, UI install/typecheck/lint/format/tests/build, the
 chart render tests, and a docker build. Everything it runs is runnable locally, and it is quicker to run it
 here than to find out there. `make docs-check` is the one that keeps `README.md` and `docs/*.md` from naming a
 chart version, a permission count or a core revision the manifest has moved past; `scripts/check-docs-versions.sh`
