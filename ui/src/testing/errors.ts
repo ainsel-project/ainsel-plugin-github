@@ -4,10 +4,13 @@
 // does; the code under test reads it through `asApiError()` in src/api.ts,
 // which is the same shape.
 export interface HttpErrorInit {
-  status?: number;
-  body?: unknown;
+  status?: number
+  body?: unknown
 }
 
-export function httpError(message: string, init: HttpErrorInit = {}): Error & { status?: number; body?: unknown } {
-  return Object.assign(new Error(message), init);
+export function httpError(
+  message: string,
+  init: HttpErrorInit = {},
+): Error & { status?: number; body?: unknown } {
+  return Object.assign(new Error(message), init)
 }

@@ -4,14 +4,15 @@
 // dropped — never reaches a page component. This is the not-found the routes
 // that used to resolve read as, so an old link says "page not found" and offers
 // the way back rather than a blank screen.
-import { Panel } from "@ainsel/plugin-sdk";
+import { Panel } from '@ainsel/plugin-sdk'
 
 export function NotFoundPage() {
   return (
     <Panel className="github-not-found" title="Page not found">
       <div className="stack gap-sm">
         <p className="text-soft" style={{ fontSize: 14 }}>
-          There is no page here. This plugin moved: the setup wizard is gone and the plugin only observes.
+          There is no page here. This plugin moved: the setup wizard is gone and the plugin only
+          observes.
         </p>
         <p>
           <a className="github-not-found-link text-link" href="work">
@@ -20,5 +21,5 @@ export function NotFoundPage() {
         </p>
       </div>
     </Panel>
-  );
+  )
 }
