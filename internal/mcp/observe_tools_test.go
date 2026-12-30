@@ -20,7 +20,7 @@ import (
 // observeURL serves the endpoint with the observation tools wired over the
 // fixture hub and a fresh store, and hands back the URL alongside the store the
 // tools save through.
-func observeURL(t *testing.T, agents []hub.Ref) (string, *store.Store) {
+func observeURL(t *testing.T, agents []hub.Ref, verifiers ...*hub.ContextVerifier) (string, *store.Store) {
 	t.Helper()
 
 	st := workStore(t)
@@ -29,7 +29,7 @@ func observeURL(t *testing.T, agents []hub.Ref) (string, *store.Store) {
 	srv := httptest.NewServer(NewHandler("0.1.0", Deps{
 		Work:    svc,
 		Observe: api.NewObserveService(st, h),
-	}))
+	}, verifiers...))
 	t.Cleanup(srv.Close)
 	return srv.URL, st
 }

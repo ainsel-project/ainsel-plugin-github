@@ -26,6 +26,10 @@ replacement, so it lands in the same place twice.
 
 - **The call goes back over the hub as the caller.** A call that arrives with no forwarded credential is
   refused rather than answered as the plugin — there is no background identity.
+- For `pluginApi` 1.2, the call is authenticated by `X-Ainsel-Context-Token`; a missing or invalid token
+  returns 401 even with the legacy headers. The verifier reads the operator-provisioned key's `current` and
+  `previous` slots so rotation needs no restart. Pre-1.2 manifests retain legacy headers; see
+  [Credentials and Access](credentials#signed-caller-context-and-key-rotation).
 - **The observed groups decide the scope.** A run of an agent no observed group holds is never in an
   answer; a group the caller may not read contributes nothing and raises no error.
 - **Cost is measured, never guessed.** A run whose cost the hub could not price answers `null` with

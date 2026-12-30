@@ -34,14 +34,14 @@ flowchart LR
 | `internal/server`    | The mounts (`/api`, `/mcp`, `/ui/`, `/ainsel-plugin.json`, `/healthz`), and the check that the manifest's paths match them |
 | `internal/api`       | The console's routes and their service: the work reads and the observed-groups read/save. `Routes()` is the one place the routes are written |
 | `internal/store`     | SQLite at `/data`: `event_subjects` and `observed_groups`; opening a file written by an older release drops the legacy `installs` table and keeps the rest |
-| `internal/hub`       | The hub client: `ListAgents`, the invocations listing, the event payloads behind them, and the token metrics — all as the caller; plus a fake of the same |
+| `internal/hub`       | The hub client and signed caller-context verifier: `ListAgents`, invocation/event reads, token metrics, and rotating key loading — all as the caller; plus a fake of the same |
 | `internal/work`      | Runs → work items: which issue or pull a run was about, which pull closes which issue, how they add up per repo |
 | `internal/forge`     | The target (cloud or one Enterprise host) and the page URLs a subject or repository links to   |
 | `internal/mcp`       | The MCP endpoint: the six tools, each calling the service method its route calls; the audience comes from the manifest |
 | `internal/manifest`  | The manifest schema, vendored from AInsel: the plugin and the hub read `ainsel-plugin.json` the same way |
 
-There is deliberately no provisioning package, no GitHub API client, no key handling and no skill
-server: the plugin observes.
+There is deliberately no provisioning package, no GitHub API client, no GitHub key handling and no skill
+server: the plugin observes. The caller-context signing key and its rotating verifier live in `internal/hub`.
 
 ## One identity: the caller
 
@@ -50,6 +50,12 @@ _the caller_ may see, and a read the hub would refuse the caller is refused to t
 forwarded credential is refused, not answered as the plugin: background is not a fallback the plugin has.
 The one write the plugin performs is its own store — the observed-groups save — and it is gated to
 admins before anything is written.
+
+For `pluginApi` 1.2, the API and MCP boundaries verify `X-Ainsel-Context-Token` with the raw bytes of the
+operator-provisioned `ainsel-plugin-github-key` Secret. The verifier reads `current` and `previous` on each
+request, accepts the old key during rotation, and returns 401 for a missing or invalid token rather than
+falling back to unsigned identity. Manifest, health, and UI routes remain public; pre-1.2 manifests retain
+legacy headers.
 
 ## Two paths that meet here
 

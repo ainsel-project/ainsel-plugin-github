@@ -6,6 +6,7 @@
 package server
 
 import (
+	"encoding/json"
 	"io/fs"
 	"net/http"
 	"path"
@@ -13,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/ainsel-project/ainsel-plugin-github/internal/hub"
+	pluginapi "github.com/ainsel-project/ainsel/shared/api/plugin"
 )
 
 // Config is what the server needs to serve. ManifestJSON, UI and Skills are the
@@ -34,11 +36,23 @@ type Config struct {
 	// manifest, so the two cannot disagree.
 	Version string
 
+	// ContextVerifier enables the 1.2 signed caller-context contract. When it
+	// is nil, New enables one for a 1.2 manifest and leaves pre-1.2 manifests
+	// on the legacy header contract.
+	ContextVerifier *hub.ContextVerifier
+
 	// Hub is the hub the API calls back to — for the caller's data the plugin does
 	// not have of its own, read as that caller. Nil leaves those calls out, which is
 	// how a plugin run on its own (with no HUB_URL) answers: the same routes, less to
 	// report.
 	Hub hub.Client
+}
+
+// contextVerifiableHandler is implemented by the API mux. It lets the server
+// install a verifier on declared routes only, preserving the mux's 404 for an
+// unknown path under the API prefix.
+type contextVerifiableHandler interface {
+	WithContextVerifier(*hub.ContextVerifier) http.Handler
 }
 
 // New builds the handler for every route the plugin serves. Unknown paths are
@@ -48,6 +62,32 @@ type Config struct {
 // the plugin serves none. The MCP transport stays a Config field (cfg.MCP).
 func New(cfg Config, api http.Handler) http.Handler {
 	mux := http.NewServeMux()
+	verifier := cfg.ContextVerifier
+	if verifier == nil {
+		// The manifest is the opt-in signal used by the hub. Keep that rule
+		// here too, so a direct server mount cannot accidentally fall back to
+		// unsigned identity for a 1.2 plugin.
+		var identity struct {
+			ID        string `json:"id"`
+			PluginAPI string `json:"pluginApi"`
+		}
+		if err := json.Unmarshal(cfg.ManifestJSON, &identity); err != nil {
+			// An unreadable manifest must not silently disable authentication.
+			// An empty plugin id makes every token fail verification.
+			verifier = hub.NewContextVerifier("")
+		} else if required, err := pluginapi.AtLeast(identity.PluginAPI, "1.2"); err != nil {
+			// Likewise, an invalid version must not fall back to legacy headers.
+			verifier = hub.NewContextVerifier("")
+		} else if required {
+			verifier = hub.NewContextVerifier(identity.ID)
+		}
+	}
+	protect := func(handler http.Handler) http.Handler {
+		if verifier == nil {
+			return handler
+		}
+		return verifier.Wrap(handler)
+	}
 
 	mux.HandleFunc("GET /ainsel-plugin.json", func(w http.ResponseWriter, r *http.Request) {
 		// The hub compares and stores this body, so it is written as-is
@@ -73,13 +113,29 @@ func New(cfg Config, api http.Handler) http.Handler {
 	// stripped. A path under the prefix that no route declares stays the api handler's
 	// own 404 rather than reaching some other handler.
 	if api != nil {
+		if verifier != nil {
+			if verifiable, ok := api.(contextVerifiableHandler); ok {
+				api = verifiable.WithContextVerifier(verifier)
+			} else {
+				api = protect(api)
+			}
+		}
 		mux.Handle(apiBasePath+"/", api)
 	}
 
 	if cfg.MCP != nil {
 		// No method pattern: the streamable-HTTP transport uses GET, POST and
-		// DELETE on the same path.
-		mux.Handle("/mcp", cfg.MCP)
+		// DELETE on the same path. The verifier wraps this one handler; the
+		// manifest, health and UI routes above remain public.
+		handler := cfg.MCP
+		if verifier != nil {
+			if verifiable, ok := handler.(contextVerifiableHandler); ok {
+				handler = verifiable.WithContextVerifier(verifier)
+			} else {
+				handler = protect(handler)
+			}
+		}
+		mux.Handle("/mcp", handler)
 	}
 
 	// ServeMux answers a request whose path is not clean with a redirect to the

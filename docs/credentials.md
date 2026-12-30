@@ -2,7 +2,15 @@
 
 The plugin holds **no credentials at all** — no GitHub App keys, no tokens, no webhook secrets, no model
 keys. That is the design: it observes, and observation needs only AInsel's own record of runs, read as
-the caller.
+the caller. The hub's caller-context signing key is mounted separately; it is not GitHub App key material.
+
+### Signed caller context and key rotation
+
+For `pluginApi` 1.2, `X-Ainsel-Context-Token` is the caller identity for API and MCP requests. The verifier
+uses the raw bytes in the operator-provisioned `ainsel-plugin-github-key` Secret, mounted read-only at
+`/etc/ainsel/plugin-key`, and accepts `current` and `previous` during rotation. It re-reads both slots during
+verification, so a rotation needs no pod restart. A missing or invalid token returns 401; pre-1.2 manifests
+keep the legacy-header contract. `X-Ainsel-Credential` remains the separate hub-callback credential.
 
 ## What that means per secret you might expect
 
@@ -42,5 +50,5 @@ The observed agents' GitHub access is yours to arrange, and none of it passes th
 2. The agents use those tokens with `github-mcp-server`, not with anything this plugin serves.
 3. Rotating an App key or a token touches nothing here — the plugin never had a copy.
 
-The one credential-adjacent thing in the plugin is the caller's own credential, carried through the hub
-proxy on each request; it is used for the read and never stored.
+The credential-adjacent things in the plugin are the caller's own credential, carried through the hub
+proxy on each request and never stored, and the caller-context signing key mounted from the operator's Secret.

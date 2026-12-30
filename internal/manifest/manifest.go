@@ -35,7 +35,7 @@ import (
 // HostAPIVersion is the plugin API version this build of AInsel implements.
 // It is the host side of Compatible: a manifest targeting a newer minor than
 // this is incompatible.
-const HostAPIVersion = "1.1"
+const HostAPIVersion = "1.2"
 
 // PageVisibilityAdmin is the visibility value for pages that should only be
 // accessible to administrators.

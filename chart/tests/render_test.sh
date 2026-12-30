@@ -9,9 +9,9 @@
 # the labels and peers AInsel's own platform NetworkPolicy needs to reach a
 # plugin pod, the rule that .Values.service.port is the only place a port
 # comes from, the github-specific additions: the enterprise target that must
-# name its host, and the store PVC that $DATA_DIR points at. It also pins what
-# the observation-only plugin does not carry: no Secret, no RBAC for one, and
-# no egress beyond the hub and DNS — nothing to 443 or the Kubernetes API.
+# name its host, and the store PVC that $DATA_DIR points at. It also pins the
+# optional caller-key mount and what the chart does not carry: no chart-created
+# Secret, no RBAC for one, and no egress beyond the hub and DNS.
 #
 # Usage: bash chart/tests/render_test.sh
 set -euo pipefail
@@ -73,7 +73,12 @@ for want in \
   '- ALL' \
   'name: http' \
   'containerPort: 8080' \
-  'value: "8080"'; do
+  'value: "8080"' \
+  'name: plugin-key' \
+  'secretName: ainsel-plugin-github-key' \
+  'mountPath: /etc/ainsel/plugin-key' \
+  'readOnly: true' \
+  'optional: true'; do
   grep -qF -- "$want" <<<"$out" || fail "render output is missing '${want}'"
   pass "render output contains '${want}'"
 done
@@ -306,16 +311,38 @@ grep -qF 'emptyDir: {}' <<<"$(render --set persistence.enabled=false --show-only
   fail "persistence.enabled=false drops the data mount instead of backing it with an emptyDir"
 pass "persistence.enabled=false drops the claim and keeps the mount"
 
-# --- (c4) no Secret, no secrets RBAC, and no identity that could write one ----
-#
-# The observation path holds no credentials: no GitHub App keys, nothing to
-# record in the cluster. A Secret or a grant back would be a way for a
-# compromised plugin pod to read or write namespace data it does not need.
+# --- (c4) no chart-created Secret, no secrets RBAC, and no identity that could write one ----
+
+# Earlier negative-render cases reuse `out`; capture the complete chart again so
+# these assertions inspect the rendered objects rather than an error message.
+out="$(render)"
+
+# The chart references the operator-provisioned caller-key Secret but does not
+# create or replace its key material. A chart-created Secret would be a way for
+# a compromised plugin pod to read or write namespace data it does not need.
 
 if grep -q 'kind: Secret' <<<"$out"; then
-  fail "the render carries a Secret; the observation-only plugin needs none: $out"
+  fail "the render carries a chart-created Secret; the operator provisions the key: $out"
 fi
-pass "the render carries no Secret"
+pass "the render carries no chart-created Secret"
+
+# The key mount is optional and read-only in both persistence modes. It is a
+# reference to a Secret the hub/operator provisions, not a second source of
+# credentials for the plugin.
+for want in \
+  'name: plugin-key' \
+  'secretName: ainsel-plugin-github-key' \
+  'mountPath: /etc/ainsel/plugin-key' \
+  'readOnly: true' \
+  'optional: true'; do
+  grep -qF -- "$want" <<<"$out" || fail "caller-key render output is missing '${want}'"
+  pass "caller-key render output contains '${want}'"
+done
+no_pvc_deploy="$(render --set persistence.enabled=false --show-only templates/deployment.yaml)"
+for want in 'name: plugin-key' 'mountPath: /etc/ainsel/plugin-key' 'readOnly: true' 'optional: true'; do
+  grep -qF -- "$want" <<<"$no_pvc_deploy" || fail "persistence-disabled caller-key render is missing '${want}'"
+done
+pass "caller-key mount remains with persistence disabled"
 
 if grep -qE 'kind: (Role|RoleBinding|ServiceAccount)' <<<"$out"; then
   fail "the render carries Role/RoleBinding/ServiceAccount RBAC; the plugin makes no cluster call: $out"
