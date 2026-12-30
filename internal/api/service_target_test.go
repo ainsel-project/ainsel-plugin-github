@@ -47,10 +47,10 @@ func TestLinksUseConfiguredTarget(t *testing.T) {
 		}
 		for _, r := range now {
 			if !strings.HasPrefix(r.URL, "https://ghe.configured.test/") {
-				t.Errorf("now run %s URL = %q, want it on the configured host", r.Run.ID, r.URL)
+				t.Errorf("now run %s URL = %q, want it on the configured host", r.ID, r.URL)
 			}
 			if r.IssueURL != "" && !strings.HasPrefix(r.IssueURL, "https://ghe.configured.test/") {
-				t.Errorf("now run %s issue URL = %q, want it on the configured host", r.Run.ID, r.IssueURL)
+				t.Errorf("now run %s issue URL = %q, want it on the configured host", r.ID, r.IssueURL)
 			}
 		}
 	})
