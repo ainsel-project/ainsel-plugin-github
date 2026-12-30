@@ -519,12 +519,15 @@ function LiveDot({ paused }: { paused: boolean }) {
 // 12s ago" that froze between fetches would claim the numbers are fresher than
 // they are.
 function LiveStatus({ updatedAt, paused }: { updatedAt: number | null; paused: boolean }) {
-  const [, setTick] = useState(0);
+  const [age, setAge] = useState("loading");
   useEffect(() => {
-    const timer = setInterval(() => setTick((tick) => tick + 1), 1000);
+    const updateAge = () => {
+      setAge(updatedAt === null ? "loading" : `updated ${formatSince(Date.now() - updatedAt)} ago`);
+    };
+    updateAge();
+    const timer = setInterval(updateAge, 1000);
     return () => clearInterval(timer);
-  }, []);
-  const age = updatedAt === null ? "loading" : `updated ${formatSince(Date.now() - updatedAt)} ago`;
+  }, [updatedAt]);
   return (
     <div className="cluster gap-xs">
       <style>{`@keyframes github-live-pulse{0%,100%{opacity:1}50%{opacity:.35}}`}</style>
