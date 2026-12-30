@@ -452,6 +452,9 @@ func TestNowListsActiveRunsWithTheirPages(t *testing.T) {
 	if got := runs[0].Run.Role; got != "refiner" {
 		t.Errorf("run role = %q, want %q", got, "refiner")
 	}
+	if got := runs[0].Run.AgentName; got != "ainsel refiner" {
+		t.Errorf("run agentName = %q, want the display name", got)
+	}
 
 	pr := runs[1]
 	if got := pr.Run.ID; got != "inv-3" {
@@ -466,6 +469,34 @@ func TestNowListsActiveRunsWithTheirPages(t *testing.T) {
 	}
 	if got := pr.Run.Role; got != "reviewer" {
 		t.Errorf("pull run role = %q, want reviewer", got)
+	}
+	if got := pr.Run.AgentName; got != "ainsel reviewer" {
+		t.Errorf("pull run agentName = %q, want the display name", got)
+	}
+}
+
+// TestWorkFallsBackToAgentIDWhenHubHasNoDisplayName keeps an unnamed agent's runs
+// readable: the display name falls back to the same id that groups its runs.
+func TestWorkFallsBackToAgentIDWhenHubHasNoDisplayName(t *testing.T) {
+	spy := newSpy()
+	agents := fixtureAgents()
+	for i := range agents {
+		agents[i].Name = ""
+	}
+	spy.Fake.Agents = agents
+	svc := NewWorkService(spy, nil, testTarget, staticGroups{observedGroup})
+
+	runs, _, err := svc.Now(context.Background())
+	if err != nil {
+		t.Fatalf("Now: %v", err)
+	}
+	if len(runs) == 0 {
+		t.Fatal("Now returned no runs; the fixture must exercise the fallback")
+	}
+	for _, run := range runs {
+		if run.AgentName != run.Agent {
+			t.Errorf("run %s agentName = %q, want its id %q", run.ID, run.AgentName, run.Agent)
+		}
 	}
 }
 

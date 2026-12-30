@@ -24,6 +24,7 @@ const testCredential = "ainselp_testtoken"
 type decodedRun struct {
 	ID         string   `json:"id"`
 	Agent      string   `json:"agent"`
+	AgentName  string   `json:"agentName"`
 	Role       string   `json:"role"`
 	Status     string   `json:"status"`
 	DurationMs *int64   `json:"durationMs"`
@@ -262,6 +263,9 @@ func TestWorkRouteServesGroupedWork(t *testing.T) {
 	if got := issue.Runs[0].Agent; got != agentDeveloper {
 		t.Errorf("run agent = %q, want the agent id %q", got, agentDeveloper)
 	}
+	if got := issue.Runs[0].AgentName; got != "ainsel developer" {
+		t.Errorf("run agentName = %q, want the display name", got)
+	}
 	// The run's own page is its item's page: they are the same thread by construction.
 	if want := testWeb + "/" + appsRepo + "/issues/12"; issue.Runs[0].URL != want {
 		t.Errorf("run URL = %q, want %q", issue.Runs[0].URL, want)
@@ -307,6 +311,12 @@ func TestNowRouteServesRunsWithTheirPages(t *testing.T) {
 
 	if len(res.Runs) != 2 {
 		t.Fatalf("runs = %d, want 2: %+v", len(res.Runs), res.Runs)
+	}
+	wantNames := map[string]string{"inv-5": "ainsel refiner", "inv-3": "ainsel reviewer"}
+	for _, run := range res.Runs {
+		if got, want := run.AgentName, wantNames[run.ID]; got != want {
+			t.Errorf("run %s agentName = %q, want %q", run.ID, got, want)
+		}
 	}
 	if got, want := res.Runs[0].ID, "inv-5"; got != want {
 		t.Errorf("first run = %q, want %q", got, want)
@@ -400,6 +410,18 @@ func TestInvocationWorkRouteServesTheItemAndItsSiblings(t *testing.T) {
 
 	if res.Item.Subject.Number != 12 {
 		t.Fatalf("item = %+v, want issue 12", res.Item.Subject)
+	}
+	var found bool
+	for _, run := range res.Item.Runs {
+		if run.ID == "inv-1" {
+			found = true
+			if run.AgentName != "ainsel refiner" {
+				t.Errorf("run agentName = %q, want the display name", run.AgentName)
+			}
+		}
+	}
+	if !found {
+		t.Error("invocation response does not contain inv-1")
 	}
 	if res.SiblingsCostUSD == nil || *res.SiblingsCostUSD != 0.5 {
 		t.Errorf("siblingsCostUsd = %v, want the other run's 0.5", res.SiblingsCostUSD)

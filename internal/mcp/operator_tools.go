@@ -243,12 +243,13 @@ type toolDetail struct {
 // toolRun is one run of a thread: who ran it, in which role, how it ended, and what it
 // cost — null when nobody measured.
 type toolRun struct {
-	ID     string  `json:"id"`
-	Agent  string  `json:"agent"`
-	Role   string  `json:"role"`
-	Status string  `json:"status"`
-	Start  string  `json:"start"`
-	End    *string `json:"end"`
+	ID        string  `json:"id"`
+	Agent     string  `json:"agent"`
+	AgentName string  `json:"agentName,omitempty"`
+	Role      string  `json:"role"`
+	Status    string  `json:"status"`
+	Start     string  `json:"start"`
+	End       *string `json:"end"`
 
 	CostUSD *float64 `json:"costUsd"`
 }
@@ -259,13 +260,14 @@ func detailOf(it work.Item) toolDetail {
 	runs := make([]toolRun, 0, len(it.Runs))
 	for _, r := range it.Runs {
 		runs = append(runs, toolRun{
-			ID:      r.ID,
-			Agent:   r.Agent,
-			Role:    r.Role,
-			Status:  r.Status,
-			Start:   formatTime(r.Start),
-			End:     formatTimePtr(r.End),
-			CostUSD: costOf(r.CostUSD, r.CostKnown),
+			ID:        r.ID,
+			Agent:     r.Agent,
+			AgentName: r.AgentName,
+			Role:      r.Role,
+			Status:    r.Status,
+			Start:     formatTime(r.Start),
+			End:       formatTimePtr(r.End),
+			CostUSD:   costOf(r.CostUSD, r.CostKnown),
 		})
 	}
 	prs := make([]toolItem, 0, len(it.PRs))

@@ -46,12 +46,13 @@ func TestListNowOverMCP(t *testing.T) {
 	text := workText(t, url, "list_now", nil)
 	var out struct {
 		Runs []struct {
-			ID      string `json:"id"`
-			Agent   string `json:"agent"`
-			Role    string `json:"role"`
-			Status  string `json:"status"`
-			URL     string `json:"url"`
-			Subject struct {
+			ID        string `json:"id"`
+			Agent     string `json:"agent"`
+			AgentName string `json:"agentName"`
+			Role      string `json:"role"`
+			Status    string `json:"status"`
+			URL       string `json:"url"`
+			Subject   struct {
 				Repo   string `json:"repo"`
 				Number int    `json:"number"`
 			} `json:"subject"`
@@ -70,6 +71,9 @@ func TestListNowOverMCP(t *testing.T) {
 			running = true
 			if r.Role != "reviewer" {
 				t.Errorf("running run %s has role %q, want the name's role", r.ID, r.Role)
+			}
+			if r.AgentName != "apps-reviewer" {
+				t.Errorf("running run %s has agentName %q, want the display name", r.ID, r.AgentName)
 			}
 		}
 		if r.Agent == foreignAgentID {
@@ -102,6 +106,9 @@ func TestGetInvocationWorkOverMCP(t *testing.T) {
 	text := workText(t, url, "get_invocation_work", map[string]any{"id": "inv-2"})
 	if !strings.Contains(text, `"number":34`) {
 		t.Errorf("get_invocation_work = %s, want the pull request the run is about", text)
+	}
+	if !strings.Contains(text, `"agentName":"apps-developer"`) {
+		t.Errorf("get_invocation_work = %s, want the run's display name", text)
 	}
 
 	// A run of no observed agent is "not found", not an error about the hub.
