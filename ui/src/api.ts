@@ -75,6 +75,7 @@ export interface Subject {
 export interface Run {
   id: string;
   agent: string; // the agent's id (ruling C3), not its display name
+  agentName?: string; // the display name resolved by the work API; the id is the fallback
   role: string;
   status: string;
   connector: string;
