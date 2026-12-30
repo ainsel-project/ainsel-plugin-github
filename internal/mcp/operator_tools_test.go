@@ -346,13 +346,14 @@ type workDetail struct {
 // detailRun is one run of a thread: who ran it, in which role, how it ended, and what
 // it cost — null when nobody measured.
 type detailRun struct {
-	ID      string   `json:"id"`
-	Agent   string   `json:"agent"`
-	Role    string   `json:"role"`
-	Status  string   `json:"status"`
-	Start   string   `json:"start"`
-	End     *string  `json:"end"`
-	CostUSD *float64 `json:"costUsd"`
+	ID        string   `json:"id"`
+	Agent     string   `json:"agent"`
+	AgentName string   `json:"agentName"`
+	Role      string   `json:"role"`
+	Status    string   `json:"status"`
+	Start     string   `json:"start"`
+	End       *string  `json:"end"`
+	CostUSD   *float64 `json:"costUsd"`
 }
 
 // found returns the entry for one repository's number — a top-level thread or a pull
@@ -783,6 +784,9 @@ func TestGetWorkItemAnswersWithItsRuns(t *testing.T) {
 	run := got.Runs[0]
 	if run.ID != "inv-1" || run.Agent != refinerAgentID || run.Role != "refiner" || run.Status != "success" {
 		t.Errorf("run = %+v, want the refiner's successful inv-1", run)
+	}
+	if run.AgentName != "apps-refiner" {
+		t.Errorf("run agentName = %q, want the display name", run.AgentName)
 	}
 	if want := on(day, 9, 0).Format(time.RFC3339); run.Start != want {
 		t.Errorf("run start = %q, want %q", run.Start, want)

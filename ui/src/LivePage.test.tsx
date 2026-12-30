@@ -97,22 +97,12 @@ function answers(runs: Run[], prs: Run[] = []): void {
           },
         ]
       : [];
-  // One mock answers both reads the page makes — the plugin's /work and the
-  // hub's /agents — split by path, the way the console binds the two clients.
-  // With no names registered the page falls back to ids, which is what most
-  // of these tests assert on.
-  get.mockImplementation(async (path: string) =>
-    path === "/agents" ? agentsBody : { repos },
-  );
+  // The page reads agent display names from the work response itself.
+  get.mockImplementation(async (path: string) => {
+    if (path !== "/work") throw new Error(`unexpected request: ${path}`);
+    return { repos };
+  });
 }
-
-// What the hub's /agents answers by default: nothing, so every agent keeps its
-// id. A test that wants names sets this before rendering.
-let agentsBody: unknown = { items: [] };
-
-beforeEach(() => {
-  agentsBody = { items: [] };
-});
 
 async function rendered(): Promise<void> {
   await screen.findByText("Agent fleet");
@@ -151,6 +141,7 @@ describe("LivePage", () => {
     expect(get).toHaveBeenCalledWith("/work", {
       query: expect.objectContaining({ since: "1d" }),
     });
+    expect(get).toHaveBeenCalledTimes(1);
   });
 
   it("shows the headline figures for the runs in the window", async () => {
@@ -181,7 +172,7 @@ describe("LivePage", () => {
 
   it("draws a row per agent with its current work and its day", async () => {
     answers([
-      makeRun("r-run", { status: "running" }),
+      makeRun("r-run", { status: "running", agentName: "Wedge" }),
       makeRun("r-done", {
         status: "success",
         end: ago(2 * 60 * 60_000),
@@ -203,7 +194,9 @@ describe("LivePage", () => {
     const rows = within(table).getAllByRole("row");
     // Header plus one row per agent, most recent activity first.
     expect(rows).toHaveLength(3);
-    expect(within(rows[1]).getByText("github-developer-demo")).toBeDefined();
+    expect(within(rows[1]).getByText("Wedge")).toBeDefined();
+    expect(within(rows[1]).getByText("WE")).toBeDefined();
+    expect(within(rows[1]).queryByText("github-developer-demo")).toBeNull();
     const link = within(rows[1]).getByRole("link", { name: "Issue #10 Add the widget" });
     // The thread opens in a new tab: the board stays put behind it.
     expect((link as HTMLAnchorElement).target).toBe("_blank");
@@ -218,11 +211,8 @@ describe("LivePage", () => {
   });
 
   it("shows the run queue's tabs with their runs", async () => {
-    agentsBody = {
-      items: [{ id: "github-developer-demo", displayName: "Wedge" }],
-    };
     answers([
-      makeRun("r-run", { status: "running" }),
+      makeRun("r-run", { status: "running", agentName: "Wedge" }),
       makeRun("r-queued", { status: "queued" }),
       makeRun("r-done", {
         status: "failure",
@@ -243,12 +233,14 @@ describe("LivePage", () => {
 
     fireEvent.click(within(queue).getByRole("tab", { name: "Queued (1)" }));
     table = within(queue).getByTestId("register-table");
+    expect(within(table).getByText("Wedge")).toBeDefined();
     // The link carries the thread's title; its number sits beside it, muted.
     expect(within(table).getByRole("link", { name: "Add the widget" })).toBeDefined();
     expect(within(table).getByText("Issue #10")).toBeDefined();
 
     fireEvent.click(within(queue).getByRole("tab", { name: "Recently finished (1)" }));
     table = within(queue).getByTestId("register-table");
+    expect(within(table).getByText("Wedge")).toBeDefined();
     // The finished run's duration and its failure, under the Finished column.
     expect(within(table).getByText("20s")).toBeDefined();
     expect(within(table).getByText("Failed")).toBeDefined();
@@ -279,8 +271,7 @@ describe("LivePage", () => {
     expect(within(table).getByText("Task 0")).toBeDefined();
   });
 
-  it("falls back to the agent id when the hub lists no name for it", async () => {
-    agentsBody = { items: [{ id: "someone-else", displayName: "Other" }] };
+  it("falls back to the agent id when the run has no display name", async () => {
     answers([makeRun("r-run", { status: "running" })]);
 
     renderPage();
@@ -339,12 +330,10 @@ describe("LivePage", () => {
   });
 
   it("calls out a run that failed in the last hour, with a link to its thread", async () => {
-    agentsBody = {
-      items: [{ id: "github-developer-demo", displayName: "Wedge" }],
-    };
     answers([
       makeRun("r-failed", {
         status: "failure",
+        agentName: "Wedge",
         end: ago(10 * 60_000),
         durationMs: 60_000,
         subject: subject("owner/apps", 10, "issue", "Add the widget"),

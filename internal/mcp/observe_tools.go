@@ -178,14 +178,15 @@ func (o *observeTools) observeUpdate(ctx context.Context, req mcp.CallToolReques
 // toolNowRun is one run as list_now lists it: the run's identity and price, and
 // the page the thread it works on lives at.
 type toolNowRun struct {
-	ID      string   `json:"id"`
-	Agent   string   `json:"agent"`
-	Role    string   `json:"role"`
-	Status  string   `json:"status"`
-	Start   string   `json:"start"`
-	End     *string  `json:"end"`
-	CostUSD *float64 `json:"costUsd"`
-	URL     string   `json:"url"`
+	ID        string   `json:"id"`
+	Agent     string   `json:"agent"`
+	AgentName string   `json:"agentName,omitempty"`
+	Role      string   `json:"role"`
+	Status    string   `json:"status"`
+	Start     string   `json:"start"`
+	End       *string  `json:"end"`
+	CostUSD   *float64 `json:"costUsd"`
+	URL       string   `json:"url"`
 
 	Subject toolSubject `json:"subject"`
 }
@@ -201,14 +202,15 @@ type toolSubject struct {
 // toolNowRunOf reads one run of the now listing into the tool's shape.
 func toolNowRunOf(r work.Run, url string) toolNowRun {
 	return toolNowRun{
-		ID:      r.ID,
-		Agent:   r.Agent,
-		Role:    r.Role,
-		Status:  r.Status,
-		Start:   formatTime(r.Start),
-		End:     formatTimePtr(r.End),
-		CostUSD: costOf(r.CostUSD, r.CostKnown),
-		URL:     url,
+		ID:        r.ID,
+		Agent:     r.Agent,
+		AgentName: r.AgentName,
+		Role:      r.Role,
+		Status:    r.Status,
+		Start:     formatTime(r.Start),
+		End:       formatTimePtr(r.End),
+		CostUSD:   costOf(r.CostUSD, r.CostKnown),
+		URL:       url,
 		Subject: toolSubject{
 			Repo:   r.Subject.Repo,
 			Number: r.Subject.Number,

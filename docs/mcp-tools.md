@@ -30,6 +30,8 @@ replacement, so it lands in the same place twice.
   answer; a group the caller may not read contributes nothing and raises no error.
 - **Cost is measured, never guessed.** A run whose cost the hub could not price answers `null` with
   `costKnown: false` rather than `0`.
+- **Names travel with the run.** A run's `agentName` carries its display name, or its agent id when the hub has
+  no display name for it. The API and tool mappings share this field; there is no second agent-list read.
 
 ## Setting the observed groups
 

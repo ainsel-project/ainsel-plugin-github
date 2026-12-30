@@ -293,8 +293,8 @@ func (s *WorkService) InvocationWork(ctx context.Context, id string) (*Invocatio
 
 // -- the reads every answer is built from ---------------------------------------------
 
-// runs reads the runs of the observed groups since a moment, and says which role each
-// one's agent plays.
+// runs reads the runs of the observed groups since a moment, and says which display
+// name and role each one's agent has.
 //
 // Which agents to read comes from two reads: the groups to observe from the group
 // source, and the agents the caller can see from the hub — kept down to those in an
@@ -333,10 +333,11 @@ func (s *WorkService) runs(ctx context.Context, since time.Time, costs bool) ([]
 	}
 
 	// The agents to read: the ones the caller can see that live in an observed group,
-	// each named once however many observed groups list it. The role of each comes
-	// from its display name — the hub has no notion of a role.
+	// each named once however many observed groups list it. The display name and role
+	// of each come from that name — the hub has no notion of a role.
 	var ids []string
 	seen := make(map[string]bool, len(agents))
+	names := make(map[string]string, len(agents))
 	roles := make(map[string]string, len(agents))
 	for _, agent := range agents {
 		if agent.ID == "" || !observed[agent.GroupName] || seen[agent.ID] {
@@ -344,6 +345,9 @@ func (s *WorkService) runs(ctx context.Context, since time.Time, costs bool) ([]
 		}
 		seen[agent.ID] = true
 		ids = append(ids, agent.ID)
+		if agent.Name != "" {
+			names[agent.ID] = agent.Name
+		}
 		if role := RoleOf(agent.Name); role != "" {
 			roles[agent.ID] = role
 		}
@@ -365,8 +369,9 @@ func (s *WorkService) runs(ctx context.Context, since time.Time, costs bool) ([]
 		return nil, "", err
 	}
 
-	// The role from the agent's name, and the run counted once whatever the listing
-	// above handed back — the same run seen through two groups is one run.
+	// The display name and role from the agent's name, and the run counted once
+	// whatever the listing above handed back — the same run seen through two groups
+	// is one run. An agent the hub would not name keeps its id as its display name.
 	out := make([]work.Run, 0, len(runs))
 	counted := make(map[string]bool, len(runs))
 	for _, r := range runs {
@@ -375,6 +380,10 @@ func (s *WorkService) runs(ctx context.Context, since time.Time, costs bool) ([]
 		}
 		if r.ID != "" {
 			counted[r.ID] = true
+		}
+		r.AgentName = names[r.Agent]
+		if r.AgentName == "" {
+			r.AgentName = r.Agent
 		}
 		if role, ok := roles[r.Agent]; ok {
 			r.Role = role

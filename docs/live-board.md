@@ -44,6 +44,9 @@ One request: `GET /api/work?since=1d`, the same read the work view uses. From it
 - **Cost** — priced here, unlike `/api/now` (the endpoint behind the console's small status slot), which asks
   for no costs at all. A run whose cost the hub could not price counts as unpriced, and is named as such in
   the Spend sub-line rather than added as zero.
+- **Which name an agent has** — each run's `agentName` is the display name from the same hub agent list that
+  scopes the board. The fleet, run queue and failure notice use it; avatar initials come from it too. The
+  agent id still groups the runs and remains the fallback when the hub has no display name for it.
 
 The page refetches every 30 seconds — slow enough to be cheap, fast enough that a run is not stale by the
 time you notice it. **Pause** stops the refetching and greys the dot; the header always says

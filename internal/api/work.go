@@ -68,6 +68,7 @@ type subjectView struct {
 type runView struct {
 	ID        string     `json:"id"`
 	Agent     string     `json:"agent"`
+	AgentName string     `json:"agentName,omitempty"`
 	Role      string     `json:"role"`
 	Status    string     `json:"status"`
 	Connector string     `json:"connector"`
@@ -175,6 +176,7 @@ func runToView(r work.Run, url string) runView {
 	return runView{
 		ID:         r.ID,
 		Agent:      r.Agent,
+		AgentName:  r.AgentName,
 		Role:       r.Role,
 		Status:     r.Status,
 		Connector:  r.Connector,
