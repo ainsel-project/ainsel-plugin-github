@@ -87,12 +87,16 @@ type Caller struct {
 }
 
 // CallerFromRequest reads the caller the hub forwarded, and reports whether there
-// was one to read.
+// was one to read. A verified caller staged by ContextVerifier takes precedence
+// over the legacy header, which the verifier removes from the request.
 //
 // A header that is missing, or that cannot be decoded, is simply no caller: the hub
 // owns that header, and a plugin that answered 500 over a value it does not control
 // would be blaming the caller for something upstream of them.
 func CallerFromRequest(r *http.Request) (Caller, bool) {
+	if caller, ok := CallerFromContext(r.Context()); ok {
+		return caller, true
+	}
 	raw := r.Header.Get(contextHeader)
 	if raw == "" {
 		return Caller{}, false
@@ -127,10 +131,14 @@ func CredentialFromRequest(r *http.Request) string {
 // InvocationIDFromRequest returns the id of the agent invocation this request
 // belongs to, or "" when there is none to read: the hub sends the header only on the
 // MCP calls it makes for an agent, and a value that is not the shape the hub sends
-// counts as none as well. A caller that has an id but no username — an agent run —
-// is still identifiable by it, which is what makes an answer that names it worth
-// having.
+// counts as none as well. A verified invocation staged by ContextVerifier takes
+// precedence over the legacy header. A caller that has an id but no username — an
+// agent run — is still identifiable by it, which is what makes an answer that names
+// it worth having.
 func InvocationIDFromRequest(r *http.Request) string {
+	if id := InvocationIDFromContext(r.Context()); id != "" {
+		return id
+	}
 	id := r.Header.Get(invocationHeader)
 	if !invocationIDPattern.MatchString(id) {
 		return ""

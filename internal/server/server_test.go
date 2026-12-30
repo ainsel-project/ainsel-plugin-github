@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"io"
 	"io/fs"
 	"net/http"
@@ -19,6 +20,22 @@ func testUI() fs.FS {
 		"index.js":         &fstest.MapFile{Data: []byte("export const NowPage = 1")},
 		"assets/index.css": &fstest.MapFile{Data: []byte(":root{}")},
 	}
+}
+
+// legacyManifestJSON keeps routing tests focused on the pre-1.2 contract. The
+// shipped manifest is 1.2, whose API and MCP routes require a signed token.
+func legacyManifestJSON(t *testing.T) []byte {
+	t.Helper()
+	var body map[string]any
+	if err := json.Unmarshal(github.ManifestJSON, &body); err != nil {
+		t.Fatalf("decode manifest: %v", err)
+	}
+	body["pluginApi"] = "1.1"
+	data, err := json.Marshal(body)
+	if err != nil {
+		t.Fatalf("encode manifest: %v", err)
+	}
+	return data
 }
 
 // TestServerRoutes walks every route the plugin serves, including the ones a
@@ -159,7 +176,7 @@ func TestServerRoutes(t *testing.T) {
 func TestAPIRoutesAreMountedAtTheManifestsBasePath(t *testing.T) {
 	mcp := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "ok") })
 	h := New(Config{
-		ManifestJSON: github.ManifestJSON,
+		ManifestJSON: legacyManifestJSON(t),
 		UI:           testUI(),
 		MCP:          mcp,
 		Version:      "0.1.0",
@@ -204,7 +221,7 @@ func TestServerMCPRoutesToHandler(t *testing.T) {
 		w.WriteHeader(http.StatusAccepted)
 	})
 	h := New(Config{
-		ManifestJSON: github.ManifestJSON,
+		ManifestJSON: legacyManifestJSON(t),
 		UI:           testUI(),
 		MCP:          reached,
 		Version:      "0.1.0",
@@ -228,7 +245,7 @@ func TestServerMCPRoutesToHandler(t *testing.T) {
 // same holds for a server without a skill tree: nothing is served under
 // /skills/ rather than something half-embedded.
 func TestServerWithoutUI(t *testing.T) {
-	h := New(Config{ManifestJSON: github.ManifestJSON, Version: "0.1.0"}, nil)
+	h := New(Config{ManifestJSON: legacyManifestJSON(t), Version: "0.1.0"}, nil)
 
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	rec := httptest.NewRecorder()

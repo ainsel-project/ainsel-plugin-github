@@ -1,6 +1,6 @@
 module github.com/ainsel-project/ainsel-plugin-github
 
-go 1.26.0
+go 1.26.1
 
 toolchain go1.26.12
 
@@ -10,8 +10,10 @@ require (
 )
 
 require (
+	github.com/ainsel-project/ainsel/shared/api v0.0.0-20261225114004-e21bcd2ba1f0
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
+	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/jsonschema-go v0.4.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect

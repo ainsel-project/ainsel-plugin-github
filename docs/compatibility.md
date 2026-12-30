@@ -7,6 +7,7 @@ has to say "your hub has to be at least this" links here, so a new boundary is o
 
 | Plugin version | `pluginApi` | Minimum AInsel core (hub contract) | Chart defaults need (deployment) | Notes                                                    |
 | -------------- | ----------- | ---------------------------------- | -------------------------------- | -------------------------------------------------------- |
+| 0.4.0          | `1.2`       | `>= 0.3.0`                         | `>= 0.3.0`                       | signed caller-context tokens; see the HTTP API and credentials pages |
 | 0.2.0          | `1.1`       | `>= 0.3.0`                         | `>= 0.3.0`                       | skills travel as a plain list of skill ids on the agent    |
 | 0.1.0          | `1.1`       | `>= 0.3.0`                         | `>= 0.3.0`                       | same contract; same chart defaults, fewer wizard answers   |
 
@@ -25,7 +26,10 @@ The two "minimum" columns are different requirements and a working install needs
 ## What `pluginApi` means here
 
 `pluginApi` in `ainsel-plugin.json` is the plugin-contract revision this build speaks — it is what the
-hub compares against when it refuses an incompatible plugin with the `Incompatible` reason. release-please
+hub compares against when it refuses an incompatible plugin with the `Incompatible` reason. The current
+`pluginApi` 1.2 contract uses `X-Ainsel-Context-Token` for API and MCP caller identity; see
+[the HTTP API](api-reference#signed-caller-context) and [Credentials and Access](credentials#signed-caller-context-and-key-rotation).
+release-please
 does **not** bump it (only `$.version` is in `extra-files`), so it moves by hand when the contract this
 plugin speaks moves, and the console bundle is published against the matching
 [`@ainsel/plugin-sdk`](https://www.npmjs.com/package/@ainsel/plugin-sdk).

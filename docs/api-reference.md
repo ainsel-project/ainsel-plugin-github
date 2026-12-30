@@ -17,6 +17,20 @@ Two rules apply to every route:
 - **A request that arrives with no forwarded credential is refused** with 401 rather than answered from the
   plugin's own identity. There is no background identity left: the plugin acts for no one but the caller.
 
+### Signed caller context
+
+With `pluginApi` 1.2, API and MCP callers are authenticated by `X-Ainsel-Context-Token`, an HS256 JWT
+signed with the plugin's key. The verifier checks `iss`, exact `aud`, `kid`, signature, `pluginId`, and
+`exp` with five seconds of clock-skew leeway; only user callers may be administrators. A missing or invalid
+token returns 401 even when the legacy context, credential, or invocation headers are present. Pre-1.2
+manifests retain the legacy-header behavior.
+
+The operator provisions `ainsel-plugin-github-key`; the chart mounts it read-only at
+`/etc/ainsel/plugin-key`. The verifier reads the raw `current` and `previous` key bytes during verification,
+so rotation does not require a pod restart and the old key remains usable during the overlap. The hub callback
+credential in `X-Ainsel-Credential` remains separate from caller identity. Manifest, health, and UI routes stay
+public.
+
 | Route                                          | Who gets through                                                              |
 | ---------------------------------------------- | ---------------------------------------------------------------------------- |
 | The work reads (`/api/now`, `/api/work…`, `/api/invocations…`) | Any authenticated caller — the data is filtered by the observed groups and the caller's own visibility |

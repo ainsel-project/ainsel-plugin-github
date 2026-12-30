@@ -12,10 +12,10 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
-// requestContext carries the hub's headers onto a tool call's context: the
-// caller the hub described (a user's call), the credential the hub minted for
-// whoever is behind the request, and the invocation an agent's call belongs to.
-// Reading the headers is all this does: a value that cannot be used leaves the
+// requestContext carries the hub's identity onto a tool call's context: the
+// verified caller (or, for pre-1.2 requests, the decoded legacy header), the
+// credential the hub minted for whoever is behind the request, and the
+// invocation an agent's call belongs to. A value that cannot be used leaves the
 // context as it came, because a caller must not lose a tool call over a header
 // the hub wrote.
 func requestContext(ctx context.Context, r *http.Request) context.Context {

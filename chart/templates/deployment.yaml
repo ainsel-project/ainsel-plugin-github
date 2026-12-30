@@ -107,6 +107,12 @@ spec:
             # only, so everything the plugin keeps goes here.
             - name: data
               mountPath: /data
+            # The 1.2 verifier reads current and previous on every request.
+            # The Secret is optional so an older installation still starts;
+            # protected requests wait for valid key material instead.
+            - name: plugin-key
+              mountPath: /etc/ainsel/plugin-key
+              readOnly: true
           securityContext:
             readOnlyRootFilesystem: true
             # The pod runs as a fixed non-root uid with no capabilities; these
@@ -128,3 +134,7 @@ spec:
           # mount is still there, so $DATA_DIR always exists.
           emptyDir: {}
           {{- end }}
+        - name: plugin-key
+          secret:
+            secretName: ainsel-plugin-{{ include "github.pluginId" . }}-key
+            optional: true

@@ -25,6 +25,7 @@ import (
 	"github.com/ainsel-project/ainsel-plugin-github/internal/mcp"
 	"github.com/ainsel-project/ainsel-plugin-github/internal/server"
 	"github.com/ainsel-project/ainsel-plugin-github/internal/store"
+	pluginapi "github.com/ainsel-project/ainsel/shared/api/plugin"
 )
 
 // shutdownTimeout bounds the graceful shutdown, so a stuck request cannot hold
@@ -132,6 +133,14 @@ func run() error {
 
 	apiHandler := api.NewAPI(api.Routes(workService, observeService))
 
+	// A 1.2 manifest opts into signed caller-context tokens. The server also
+	// derives this rule from the manifest, so a direct mount cannot silently
+	// fall back to unsigned identity; pre-1.2 manifests keep the legacy path.
+	var contextVerifier *hub.ContextVerifier
+	if required, _ := pluginapi.AtLeast(m.PluginAPI, "1.2"); required {
+		contextVerifier = hub.NewContextVerifier(m.ID)
+	}
+
 	srv := &http.Server{
 		Addr:              ":" + port,
 		ReadHeaderTimeout: readHeaderTimeout,
@@ -147,8 +156,9 @@ func run() error {
 				Work:    workService,
 				Observe: observeService,
 			}),
-			Version: m.Version,
-			Hub:     hubClient,
+			Version:         m.Version,
+			ContextVerifier: contextVerifier,
+			Hub:             hubClient,
 		}, apiHandler),
 	}
 

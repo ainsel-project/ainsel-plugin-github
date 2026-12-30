@@ -65,9 +65,13 @@ The full set is in [Configuration](configuration).
 | `PersistentVolumeClaim`                   | The plugin's store, mounted at `/data` (`$DATA_DIR`)                                                                                                                                                |
 | `NetworkPolicy`                           | Ingress from the hub and the event-gateway operator; egress (when `networkPolicy.egress` is on) only to the hub and DNS — the plugin makes no other outbound calls                                     |
 | `Plugin` `github`                         | The registration the hub reads: manifest, digest, permissions                                                                                                                                 |
+| caller-key Secret reference               | Optional, read-only mount at `/etc/ainsel/plugin-key`; the operator provisions `ainsel-plugin-github-key` and the chart does not create or replace its key material |
 
-There is no Secret, no ServiceAccount and no Kubernetes-API egress: the observation-only plugin holds
-no credential and writes nothing back to the cluster.
+The chart creates no Secret, ServiceAccount, or Kubernetes-API egress: the observation-only plugin holds
+no GitHub credential and writes nothing back to the cluster. For `pluginApi` 1.2, protected API and MCP
+requests require a valid signed caller-context token and return 401 until the key is available. The verifier
+reads `current` and `previous` during verification so rotation does not require a pod restart; pre-1.2 manifests
+keep legacy headers. See [Credentials and Access](credentials#signed-caller-context-and-key-rotation).
 
 ## Check it went Ready
 

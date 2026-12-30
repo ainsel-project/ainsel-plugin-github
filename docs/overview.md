@@ -102,4 +102,6 @@ whose event is past the hub's retention loses its thread link (the run is still 
 
 Needs an AInsel hub new enough for this plugin's contract — the minimum release per plugin version is
 in [Compatibility](compatibility). Built against the plugin contract as implemented (phases 1–6) and
-the published [`@ainsel/plugin-sdk`](https://www.npmjs.com/package/@ainsel/plugin-sdk) 1.1.0.
+the published [`@ainsel/plugin-sdk`](https://www.npmjs.com/package/@ainsel/plugin-sdk).
+The UI package remains at SDK 1.1.0.
+The backend manifest contract is pluginApi 1.2.

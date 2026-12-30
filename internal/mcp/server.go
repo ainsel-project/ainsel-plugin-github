@@ -9,8 +9,9 @@
 // over the hub with the credential the call arrived with; a call without one is
 // refused.
 //
-// The caller is whoever the hub says it is — a user's call carries the decoded
-// X-Ainsel-Context, an agent's carries only a credential.
+// The caller is whoever the hub says it is. For pluginApi 1.2 the verified
+// X-Ainsel-Context-Token supplies that identity; pre-1.2 requests use the
+// legacy X-Ainsel-Context header.
 package mcp
 
 import (
@@ -57,10 +58,31 @@ type Deps struct {
 	Observe *api.ObserveService
 }
 
+// streamableHandler keeps the transport separate from its optional verifier so
+// the server can install the manifest-selected verifier without wrapping the
+// same request twice.
+type streamableHandler struct {
+	handler http.Handler
+	base    http.Handler
+}
+
+func (h *streamableHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h.handler.ServeHTTP(w, r)
+}
+
+// WithContextVerifier returns the transport wrapped for one verifier.
+func (h *streamableHandler) WithContextVerifier(verifier *hub.ContextVerifier) http.Handler {
+	if verifier == nil {
+		return h.base
+	}
+	return verifier.Wrap(h.base)
+}
+
 // NewHandler builds the MCP endpoint over the streamable-HTTP transport, mounted
 // as a plain http.Handler. StateLess mode keeps no session between requests,
 // which is what a plugin behind a load balancer needs — any replica can answer
-// any request.
+// any request. An optional verifier authenticates the endpoint when it is
+// mounted directly; the server normally installs that boundary itself.
 //
 // Every tool is registered for every caller, whatever kind they turn out to be:
 // the hub lists a plugin's tools with its own background request and filters by
@@ -69,13 +91,13 @@ type Deps struct {
 //
 // version is the plugin's version, taken from the parsed manifest, so the
 // endpoint reports the same version the manifest and the API do.
-func NewHandler(version string, deps Deps) http.Handler {
+func NewHandler(version string, deps Deps, verifiers ...*hub.ContextVerifier) http.Handler {
 	s := mcpserver.NewMCPServer(pluginName, version, mcpserver.WithToolCapabilities(false))
 
 	newOperatorTools(deps).register(s)
 	newObserveTools(deps).register(s)
 
-	return mcpserver.NewStreamableHTTPServer(s,
+	var base http.Handler = mcpserver.NewStreamableHTTPServer(s,
 		mcpserver.WithStateLess(true),
 		// The hub leaves its headers on the request it proxies, and the
 		// transport builds a tool call's context from that request — so the
@@ -83,4 +105,9 @@ func NewHandler(version string, deps Deps) http.Handler {
 		// ride along to the tool, where only a context is handed over.
 		mcpserver.WithHTTPContextFunc(requestContext),
 	)
+	handler := base
+	if len(verifiers) > 0 && verifiers[0] != nil {
+		handler = verifiers[0].Wrap(base)
+	}
+	return &streamableHandler{handler: handler, base: base}
 }

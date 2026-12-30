@@ -71,7 +71,9 @@ The full documentation source is [`docs/`](docs/), published at **[ainsel-projec
 
 ## Status
 
-Needs a recent AInsel hub — the minimum release per plugin version is in [docs/compatibility.md](docs/compatibility.md). Built against the plugin contract as implemented (phases 1–6) and the published [`@ainsel/plugin-sdk`](https://www.npmjs.com/package/@ainsel/plugin-sdk) 1.1.0. What still waits on the platform is listed in [Architecture → What still waits on the platform](docs/architecture.md#what-still-waits-on-the-platform).
+Needs a recent AInsel hub — the minimum release per plugin version is in [docs/compatibility.md](docs/compatibility.md). Built against the plugin contract as implemented (phases 1–6) and the published [`@ainsel/plugin-sdk`](https://www.npmjs.com/package/@ainsel/plugin-sdk).
+The UI package remains at SDK 1.1.0.
+The backend manifest contract is pluginApi 1.2. What still waits on the platform is listed in [Architecture → What still waits on the platform](docs/architecture.md#what-still-waits-on-the-platform).
 
 ## References
 
