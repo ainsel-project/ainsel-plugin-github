@@ -35,7 +35,8 @@ Failures are one field: `{"error": "…"}` with the status that explains it.
 | 500    | The plugin's own database, named by query and directory and never by credential               |
 
 In responses: durations are milliseconds, a cost nobody measured is `null` (never `0`), and an empty list goes
-out as `[]` rather than as a missing field.
+out as `[]` rather than as a missing field. A run's `agentName` is its display name from the hub's agent list,
+falling back to its agent id when the hub has no name for it; the id remains in `agent` for grouping and filters.
 
 ## The routes
 
