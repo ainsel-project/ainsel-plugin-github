@@ -1,0 +1,6 @@
+blank_issues_enabled: false
+# Repository administrators must enable Discussions for this contact link.
+contact_links:
+  - name: Ask a question or request help
+    about: Use GitHub Discussions for questions, general help, and non-bug conversations.
+    url: https://github.com/ainsel-project/ainsel-plugin-github/discussions
